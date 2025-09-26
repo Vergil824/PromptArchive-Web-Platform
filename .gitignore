@@ -1,10 +1,56 @@
+# Environment/secrets
+.env
+.env.*
+*.env
+local_settings.py
+
+# Django runtime artifacts
+media/
+screenshots/
+staticfiles/
+static_root/
+db.sqlite3-journal
+
+# Python build/test caches
+*.egg-info/
+*eggs/
+.eggs/
+dist/
+build/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
+.pytype/
+.pyre/
+
+# Editors/OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+
 # Python/Django
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+.pytest_cache/
 db.sqlite3
-venv/
 *.log
 
 # BMAD files
 .bmad-core
 .cursor
+
+# venv
+venv/
+.venv/

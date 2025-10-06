@@ -1,48 +1,190 @@
 import type { FormEvent } from 'react';
 import { useState } from 'react';
-import { api } from '../lib/api';
-import { setTokens } from '../lib/auth';
-import { useNavigate, Link } from 'react-router-dom';
+import { api } from '../lib/api'; // API client for interacting with the backend
+import { setTokens } from '../lib/auth'; // Auth utility functions for storing JWT tokens
+import { useNavigate } from 'react-router-dom'; // React Router's navigation hook
+import { Button } from '@/components/ui/button'; // shadcn/ui Button component
+import { Input } from '@/components/ui/input';   // shadcn/ui Input component
+import { Label } from '@/components/ui/label';   // shadcn/ui Label component
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'; // shadcn/ui Card components
+import { AxiosError } from 'axios'; // Axios error type for error handling
+import { Loader2 } from 'lucide-react'; // Lucide React icon for loading animation
 
 export default function Login() {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const navigate = useNavigate();
+  // State management
+  const [username, setUsername] = useState(''); // State for username/email input
+  const [password, setPassword] = useState(''); // State for password input
+  const [loading, setLoading] = useState(false); // Loading state, controls button disable and loading animation
+  const [error, setError] = useState<string | null>(null); // Error message to display to the user
+  const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signin'); // Current active tab (Sign In or Sign Up)
+  const navigate = useNavigate(); // Hook for programmatic navigation
 
+  // Form submission handler
   async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
+    e.preventDefault(); // Prevents the default form submission behavior (page reload)
+    setLoading(true);   // Set loading to true, disable button, show loading indicator
+    setError(null);     // Clear any previous error messages
+
     try {
+      // Send POST request to the backend login API
       const res = await api.post('/auth/login', { username, password });
-      setTokens({ access: res.data?.access, refresh: res.data?.refresh });
-      navigate('/');
-    } catch (err: any) {
-      setError(err?.response?.data?.error?.message || 'Login failed');
+      // If login is successful, store JWT tokens and username
+      setTokens({ access: res.data?.access, refresh: res.data?.refresh, username: res.data?.username });
+      navigate('/'); // Navigate to the home page
+    } catch (err: unknown) {
+      // Error handling
+      if (err instanceof AxiosError) {
+        // If it's an Axios error, try to get the error message from the backend response
+        setError(err.response?.data?.error?.message || 'Login failed');
+      } else {
+        // Handle other unexpected errors
+        setError('An unexpected error occurred');
+      }
     } finally {
-      setLoading(false);
+      setLoading(false); // Always set loading to false after the request completes (success or failure)
     }
   }
 
   return (
-    <form onSubmit={onSubmit} className="mx-auto max-w-sm space-y-4">
-      <div>
-        <label className="block text-sm font-medium">Username</label>
-        <input className="mt-1 w-full rounded border px-3 py-2" value={username} onChange={(e) => setUsername(e.target.value)} />
+    // Main container for the entire page, centers content horizontally and vertically
+    <div className="bg-white flex items-center justify-center min-h-screen px-4">
+      {/* Max width container for the centered content */}
+      <div className="w-full max-w-[448px]">
+        {/* Header section: Application title and description */}
+        <div className="flex flex-col gap-2 mb-8">
+          <h1 className="text-[30px] font-bold text-center text-neutral-950 leading-9 tracking-tight">
+            PromptArchive
+          </h1>
+          <p className="text-base text-center text-muted-foreground">
+            Community LLM prompt comparison forum
+          </p>
+        </div>
+
+        {/* Tab Switcher component */}
+        <div className="bg-secondary rounded-[14px] h-9 p-[3px] mb-2 animate-in fade-in duration-300 relative">
+          <div className="grid grid-cols-2 h-full gap-0 relative">
+            {/* Sliding background indicator: changes position based on activeTab state */}
+            <div
+              className={`absolute top-0 bottom-0 w-1/2 bg-white rounded-[14px] shadow-sm transition-transform duration-300 ease-out ${
+                activeTab === 'signin' ? 'translate-x-0' : 'translate-x-full'
+              }`}
+            />
+            
+            {/* Sign In button */}
+            <button
+              onClick={() => {
+                setActiveTab('signin'); // Set active tab to Sign In
+              }}
+              className={`relative z-10 rounded-[14px] text-sm font-medium transition-all duration-200 ease-in-out ${
+                activeTab === 'signin'
+                  ? 'text-neutral-950'
+                  : 'text-neutral-950 hover:text-neutral-700'
+              }`}
+            >
+              Sign In
+            </button>
+            {/* Sign Up button: navigates to the registration page on click */}
+            <button
+              onClick={() => {
+                setActiveTab('signup'); // Set active tab to Sign Up
+                navigate('/register'); // Navigate to the registration page
+              }}
+              className={`relative z-10 rounded-[14px] text-sm font-medium transition-all duration-200 ease-in-out ${
+                activeTab === 'signup'
+                  ? 'text-neutral-950'
+                  : 'text-neutral-950 hover:text-neutral-700'
+              }`}
+            >
+              Sign Up
+            </button>
+          </div>
+        </div>
+
+        {/* Main Card area, containing the login form */}
+        <Card className="bg-white border border-border rounded-[14px] shadow-sm animate-in fade-in slide-in-from-bottom-4 duration-500">
+          {/* Card Header: Title and description */}
+          <CardHeader className="px-6 pt-6 pb-0">
+            <CardTitle className="text-base font-medium text-neutral-950">
+              Sign In
+            </CardTitle>
+            <CardDescription className="text-base text-muted-foreground mt-1">
+              Enter your credentials to access your account
+            </CardDescription>
+          </CardHeader>
+          {/* Card Content: Login form */}
+          <CardContent className="px-6 pb-6 pt-4">
+            <form onSubmit={onSubmit} className="space-y-4">
+              {/* Email input field */}
+              <div className="space-y-2">
+                <Label htmlFor="email" className="text-sm font-medium text-neutral-950">
+                  Email
+                </Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="Enter your email"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="bg-input border-0 h-9 rounded-lg px-3 text-sm placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                  required
+                />
+              </div>
+
+              {/* Password input field */}
+              <div className="space-y-2">
+                <Label htmlFor="password" className="text-sm font-medium text-neutral-950">
+                  Password
+                </Label>
+                <Input
+                  id="password"
+                  type="password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="bg-input border-0 h-9 rounded-lg px-3 text-sm placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                  required
+                />
+              </div>
+
+              {/* Error message display */}
+              {error && (
+                <p className="text-sm text-destructive">{error}</p>
+              )}
+
+              {/* Submit button */}
+              <Button
+                type="submit"
+                disabled={loading} // Disable button based on loading state
+                className="w-full bg-[#030213] hover:bg-[#1a1a2e] text-white h-9 rounded-lg text-sm font-medium hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loading ? ( // Display loading animation or button text based on loading state
+                  <span className="flex items-center justify-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" /> {/* Loading spinner icon */}
+                    Signing in...
+                  </span>
+                ) : (
+                  'Sign In'
+                )}
+              </Button>
+            </form>
+
+            {/* Demo accounts information section */}
+            <div className="bg-secondary rounded-[10px] p-4 mt-4 animate-in fade-in slide-in-from-bottom-2 duration-700">
+              <p className="text-sm text-muted-foreground mb-2">
+                Demo accounts:
+              </p>
+              <div className="space-y-1">
+                <p className="text-xs text-neutral-950">
+                  User: sarah@example.com / password
+                </p>
+                <p className="text-xs text-neutral-950">
+                  Admin: admin@promptarchive.com / password
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
-      <div>
-        <label className="block text-sm font-medium">Password</label>
-        <input type="password" className="mt-1 w-full rounded border px-3 py-2" value={password} onChange={(e) => setPassword(e.target.value)} />
-      </div>
-      {error && <div className="text-sm text-red-600">{error}</div>}
-      <button disabled={loading} className="w-full rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-60">{loading ? 'Signing in...' : 'Sign in'}</button>
-      <div className="text-sm text-gray-600">
-        <Link to="/reset-password" className="hover:underline">Forgot password?</Link>
-      </div>
-    </form>
+    </div>
   );
 }
-
-

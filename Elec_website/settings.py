@@ -41,6 +41,9 @@ INSTALLED_APPS = [
     "forum"
 ]
 
+CSRF_TRUSTED_ORIGINS = ['http://localhost:5173']
+CORS_ALLOW_ALL_ORIGINS = ['http://localhost:5173']
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -56,7 +59,7 @@ ROOT_URLCONF = "Elec_website.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [BASE_DIR / "frontend" / "dist"],  # React build directory
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -118,6 +121,12 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# React frontend build directory
+STATICFILES_DIRS = [
+    BASE_DIR / "frontend" / "dist",
+]
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field

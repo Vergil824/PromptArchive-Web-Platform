@@ -1,5 +1,10 @@
 from rest_framework import serializers
 from .models import Post, Comment, PostContent, Tag, Vote, Account
+from django.contrib.auth.password_validation import validate_password
+from django.core import exceptions
+from rest_framework import serializers as drf_serializers
+from .models import Email
+from .utils import is_email_valid_via_sweepmails
 
 
 class TagSerializer(serializers.ModelSerializer):
@@ -37,3 +42,37 @@ class PostSerializer(serializers.ModelSerializer):
     class Meta:
         model = Post
         fields = "__all__"
+
+
+class RegisterSerializer(drf_serializers.Serializer):
+    username = drf_serializers.CharField(max_length=150)
+    email = drf_serializers.EmailField()
+    password = drf_serializers.CharField(write_only=True)
+
+    def validate_email(self, value):
+        if not is_email_valid_via_sweepmails(value):
+            raise drf_serializers.ValidationError("Invalid email address.")
+        if Email.objects.filter(email=value).exists():
+            raise drf_serializers.ValidationError("Email already registered.")
+        return value
+
+    def validate_username(self, value):
+        if Account.objects.filter(username=value).exists():
+            raise drf_serializers.ValidationError("Username already taken.")
+        return value
+
+    def validate_password(self, value):
+        try:
+            validate_password(value)
+        except exceptions.ValidationError as e:
+            raise drf_serializers.ValidationError(list(e.messages))
+        return value
+
+    def create(self, validated_data):
+        username = validated_data["username"]
+        email_value = validated_data["email"]
+        password = validated_data["password"]
+
+        account = Account.objects.create_user(username=username, password=password)
+        Email.objects.create(email=email_value, account=account, is_verified=False)
+        return account

@@ -54,3 +54,13 @@ class Vote(models.Model):
 
     class Meta:
         unique_together = ("user", "post")
+
+
+class Email(models.Model):
+    email = models.EmailField(primary_key=True)
+    account = models.ForeignKey(Account, on_delete=models.CASCADE, related_name="emails")
+    is_verified = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.email

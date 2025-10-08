@@ -8,16 +8,28 @@ import { Input } from '@/components/ui/input';   // shadcn/ui Input component
 import { Label } from '@/components/ui/label';   // shadcn/ui Label component
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'; // shadcn/ui Card components
 import { AxiosError } from 'axios'; // Axios error type for error handling
-import { Loader2 } from 'lucide-react'; // Lucide React icon for loading animation
+import { Eye, EyeOff, Loader2 } from 'lucide-react'; // Lucide React icon for loading animation
+import { cn } from '@/lib/utils'; // Utility function for conditional class names
+
+// Expected error response shape from API
+type ApiErrorResponse = {
+  error?: {
+    code?: string;
+    message?: string;
+    fields?: Record<string, string[]>;
+  };
+};
 
 export default function Register() {
   // State management
   const [username, setUsername] = useState(''); // State for username input
   const [email, setEmail] = useState('');       // State for email input
   const [password, setPassword] = useState(''); // State for password input
+  const [showPassword, setShowPassword] = useState(false); // Toggle for show/hide password
   const [loading, setLoading] = useState(false); // Loading state, controls button disable and loading animation
   const [error, setError] = useState<string | null>(null); // Error message to display to the user
   const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signup'); // Current active tab (Sign In or Sign Up)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({}); // Field-level errors
   const navigate = useNavigate(); // Hook for programmatic navigation
 
   // Form submission handler
@@ -25,18 +37,29 @@ export default function Register() {
     e.preventDefault(); // Prevents the default form submission behavior (page reload)
     setLoading(true);   // Set loading to true, disable button, show loading indicator
     setError(null);     // Clear any previous error messages
+    setFieldErrors({}); // Clear field errors before submitting
 
     try {
       // Send POST request to the backend registration API
-      const res = await api.post('/profile/create', { username, password, email });
+      const res = await api.post('/auth/register', { username, password, email });
       // If registration is successful, store JWT tokens and username if available
       if (res.data?.access) setTokens({ access: res.data.access, refresh: res.data.refresh, username: res.data?.username });
       navigate('/'); // Navigate to the home page
     } catch (err: unknown) {
       // Error handling
       if (err instanceof AxiosError) {
-        // If it's an Axios error, try to get the error message from the backend response
-        setError(err.response?.data?.error?.message || 'Registration failed');
+        const apiError = (err.response?.data ?? {}) as ApiErrorResponse;
+        // Prefer field-level errors if provided: apiError.error?.fields is expected shape
+        const fields = apiError.error?.fields;
+        if (fields && typeof fields === 'object') {
+          setFieldErrors(fields);
+          // Compose a concise banner message from the first field error
+          const all = Object.values(fields).flat();
+          const firstMsg = all.length > 0 ? all[0] : undefined;
+          setError(apiError.error?.message || firstMsg || 'Registration failed');
+        } else {
+          setError(apiError.error?.message || 'Registration failed');
+        }
       } else {
         // Handle other unexpected errors
         setError('An unexpected error occurred');
@@ -44,6 +67,19 @@ export default function Register() {
     } finally {
       setLoading(false); // Always set loading to false after the request completes (success or failure)
     }
+  }
+
+  function FieldErrorList({ messages, id }: { messages?: string[]; id: string }) {
+    if (!messages || messages.length === 0) return null;
+    return (
+      <ul id={id} className="mt-1 space-y-1">
+        {messages.map((msg, idx) => (
+          <li key={idx} className="text-xs text-destructive">
+            {msg}
+          </li>
+        ))}
+      </ul>
+    );
   }
 
   return (
@@ -103,6 +139,15 @@ export default function Register() {
 
         {/* Main Card area, containing the registration form */}
         <Card className="bg-white border border-border rounded-[14px] shadow-sm animate-in fade-in slide-in-from-bottom-4 duration-500">
+          {/* Global error banner */}
+          {error && (
+            <div className="px-6 pt-4">
+              <div className="w-full rounded-lg border border-destructive/20 bg-red-50 text-red-700 text-sm px-3 py-2">
+                {error}
+              </div>
+            </div>
+          )}
+
           {/* Card Header: Title and description */}
           <CardHeader className="px-6 pt-6 pb-0">
             <CardTitle className="text-base font-medium text-neutral-950">
@@ -124,11 +169,19 @@ export default function Register() {
                   id="username"
                   type="text"
                   placeholder="Choose a username"
-                  value={username}
+                  value={username} // It will be escpated by React
                   onChange={(e) => setUsername(e.target.value)}
-                  className="bg-input border-0 h-9 rounded-lg px-3 text-sm placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                  className={cn(
+                    "bg-input h-9 rounded-lg px-3 text-sm placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring",
+                    fieldErrors?.username && fieldErrors.username.length > 0
+                      ? "border border-destructive"
+                      : "border-0", // Default border-0 for no error
+                  )}
+                  aria-invalid={fieldErrors?.username && fieldErrors.username.length > 0 ? 'true' : 'false'}
+                  aria-describedby={fieldErrors?.username && fieldErrors.username.length > 0 ? 'username-errors' : undefined}
                   required
                 />
+                <FieldErrorList id="username-errors" messages={fieldErrors?.username} />
               </div>
 
               {/* Email input field */}
@@ -142,9 +195,17 @@ export default function Register() {
                   placeholder="Enter your email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="bg-input border-0 h-9 rounded-lg px-3 text-sm placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                  className={cn(
+                    "bg-input h-9 rounded-lg px-3 text-sm placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring",
+                    fieldErrors?.email && fieldErrors.email.length > 0
+                      ? "border border-destructive"
+                      : "border-0", // Default border-0 for no error
+                  )}
+                  aria-invalid={fieldErrors?.email && fieldErrors.email.length > 0 ? 'true' : 'false'}
+                  aria-describedby={fieldErrors?.email && fieldErrors.email.length > 0 ? 'email-errors' : undefined}
                   required
                 />
+                <FieldErrorList id="email-errors" messages={fieldErrors?.email} />
               </div>
 
               {/* Password input field */}
@@ -152,21 +213,41 @@ export default function Register() {
                 <Label htmlFor="password" className="text-sm font-medium text-neutral-950">
                   Password
                 </Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Create a password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="bg-input border-0 h-9 rounded-lg px-3 text-sm placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
-                  required
-                />
+                <div className="relative flex items-center">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Create a password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className={cn(
+                      "bg-input h-9 rounded-lg px-3 pr-10 text-sm placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring",
+                      fieldErrors?.password && fieldErrors.password.length > 0
+                        ? "border border-destructive"
+                        : "border-0", // Default border-0 for no error
+                    )}
+                    aria-invalid={fieldErrors?.password && fieldErrors.password.length > 0 ? 'true' : 'false'}
+                    aria-describedby={fieldErrors?.password && fieldErrors.password.length > 0 ? 'password-errors' : undefined}
+                    required
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-pressed={showPassword}
+                    aria-controls="password"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-sm p-0 h-auto"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+                <FieldErrorList id="password-errors" messages={fieldErrors?.password} />
               </div>
-
-              {/* Error message display */}
-              {error && (
-                <p className="text-sm text-destructive">{error}</p>
-              )}
 
               {/* Submit button */}
               <Button

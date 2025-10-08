@@ -38,7 +38,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
-    "forum"
+    "forum",
 ]
 
 CSRF_TRUSTED_ORIGINS = ['http://localhost:5173']
@@ -59,7 +59,7 @@ ROOT_URLCONF = "Elec_website.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [BASE_DIR / "frontend" / "dist"],  # React build directory
+        "DIRS": [BASE_DIR / "frontend" / "dist"] if not DEBUG else [],  # React build directory
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -123,10 +123,9 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-# React frontend build directory
 STATICFILES_DIRS = [
     BASE_DIR / "frontend" / "dist",
-]
+] if not DEBUG else []
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
@@ -148,5 +147,6 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_THROTTLE_RATES": {
         "register": "5/hour",
+        "login": "5/min",
     },
 }

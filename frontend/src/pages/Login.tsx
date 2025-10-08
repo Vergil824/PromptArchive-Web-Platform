@@ -8,14 +8,17 @@ import { Input } from '@/components/ui/input';   // shadcn/ui Input component
 import { Label } from '@/components/ui/label';   // shadcn/ui Label component
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'; // shadcn/ui Card components
 import { AxiosError } from 'axios'; // Axios error type for error handling
-import { Loader2 } from 'lucide-react'; // Lucide React icon for loading animation
+import { Link } from 'react-router-dom';
+import { Eye, EyeOff, Loader2 } from 'lucide-react'; // Lucide React icon for loading animation
 
 export default function Login() {
   // State management
   const [username, setUsername] = useState(''); // State for username/email input
   const [password, setPassword] = useState(''); // State for password input
   const [loading, setLoading] = useState(false); // Loading state, controls button disable and loading animation
-  const [error, setError] = useState<string | null>(null); // Error message to display to the user
+  const [error, setError] = useState<string | null>(null); // Error banner message
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({}); // Field-level errors
+  const [showPassword, setShowPassword] = useState(false); // Toggle for show/hide password
   const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signin'); // Current active tab (Sign In or Sign Up)
   const navigate = useNavigate(); // Hook for programmatic navigation
 
@@ -34,8 +37,23 @@ export default function Login() {
     } catch (err: unknown) {
       // Error handling
       if (err instanceof AxiosError) {
-        // If it's an Axios error, try to get the error message from the backend response
-        setError(err.response?.data?.error?.message || 'Login failed');
+        // Prefer field-level errors if provided (same pattern as Register.tsx)
+        const data = (err.response?.data ?? {}) as { error?: { code?: string; message?: string; fields?: Record<string, string[]> } };
+        const fields = data?.error?.fields;
+        if (fields && typeof fields === 'object') {
+          setFieldErrors(fields);
+          const all = Object.values(fields).flat();
+          const firstMsg = all.length > 0 ? all[0] : undefined;
+          setError(data?.error?.message || firstMsg || 'Login failed');
+        } else {
+          const code = data?.error?.code as string | undefined;
+          const message = data?.error?.message as string | undefined;
+          if (code === 'AUTH_ACCOUNT_DISABLED') setError(message || 'Account is disabled');
+          else if (code === 'AUTH_ACCOUNT_LOCKED') setError(message || 'Account is locked');
+          else if (code === 'RATE_LIMIT_EXCEEDED') setError(message || 'Too many attempts, please try later');
+          else if (code === 'AUTH_INVALID_CREDENTIALS') setError(message || 'Invalid username or password');
+          else setError(message || 'Login failed');
+        }
       } else {
         // Handle other unexpected errors
         setError('An unexpected error occurred');
@@ -43,6 +61,19 @@ export default function Login() {
     } finally {
       setLoading(false); // Always set loading to false after the request completes (success or failure)
     }
+  }
+
+  function FieldErrorList({ messages, id }: { messages?: string[]; id: string }) {
+    if (!messages || messages.length === 0) return null;
+    return (
+      <ul id={id} className="mt-1 space-y-1">
+        {messages.map((msg, idx) => (
+          <li key={idx} className="text-xs text-destructive">
+            {msg}
+          </li>
+        ))}
+      </ul>
+    );
   }
 
   return (
@@ -113,21 +144,31 @@ export default function Login() {
           </CardHeader>
           {/* Card Content: Login form */}
           <CardContent className="px-6 pb-6 pt-4">
+            {/* Global error banner */}
+            {error && (
+              <div className="mb-3">
+                <div className="w-full rounded-lg border border-destructive/20 bg-red-50 text-red-700 text-sm px-3 py-2" role="alert">
+                  {error}
+                </div>
+              </div>
+            )}
+
             <form onSubmit={onSubmit} className="space-y-4">
               {/* Email input field */}
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-sm font-medium text-neutral-950">
-                  Email
+                  Username
                 </Label>
                 <Input
                   id="email"
-                  type="email"
-                  placeholder="Enter your email"
+                  type="text"
+                  placeholder="Enter your username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   className="bg-input border-0 h-9 rounded-lg px-3 text-sm placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
                   required
                 />
+                <FieldErrorList id="username-errors" messages={fieldErrors?.username} />
               </div>
 
               {/* Password input field */}
@@ -135,23 +176,47 @@ export default function Login() {
                 <Label htmlFor="password" className="text-sm font-medium text-neutral-950">
                   Password
                 </Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="bg-input border-0 h-9 rounded-lg px-3 text-sm placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
-                  required
-                />
+                <div className="relative flex items-center">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="bg-input border-0 h-9 rounded-lg px-3 pr-10 text-sm placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+                    required
+                  />
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-pressed={showPassword}
+                    aria-controls="password"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-sm p-0 h-auto"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
               </div>
 
-              {/* Error message display */}
-              {error && (
-                <p className="text-sm text-destructive">{error}</p>
-              )}
+              <FieldErrorList id="password-errors" messages={fieldErrors?.password} />
 
               {/* Submit button */}
+              <div className="flex items-center justify-between">
+                <Link
+                  to="/reset-password"
+                  className="text-sm text-neutral-950 hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
+
               <Button
                 type="submit"
                 disabled={loading} // Disable button based on loading state
@@ -168,20 +233,6 @@ export default function Login() {
               </Button>
             </form>
 
-            {/* Demo accounts information section */}
-            <div className="bg-secondary rounded-[10px] p-4 mt-4 animate-in fade-in slide-in-from-bottom-2 duration-700">
-              <p className="text-sm text-muted-foreground mb-2">
-                Demo accounts:
-              </p>
-              <div className="space-y-1">
-                <p className="text-xs text-neutral-950">
-                  User: sarah@example.com / password
-                </p>
-                <p className="text-xs text-neutral-950">
-                  Admin: admin@promptarchive.com / password
-                </p>
-              </div>
-            </div>
           </CardContent>
         </Card>
       </div>

@@ -76,3 +76,24 @@ class RegisterSerializer(drf_serializers.Serializer):
         account = Account.objects.create_user(username=username, password=password)
         Email.objects.create(email=email_value, account=account, is_verified=False)
         return account
+
+
+class LoginSerializer(drf_serializers.Serializer):
+    username = drf_serializers.CharField()
+    password = drf_serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        username = str(attrs.get("username") or "").strip()
+        password = str(attrs.get("password") or "")
+        if not username or not password:
+            raise drf_serializers.ValidationError({
+                "username": ["Username and password are required."]
+            })
+        # Enforce username-only login (no email allowed)
+        if "@" in username:
+            raise drf_serializers.ValidationError({
+                "username": ["Email is not allowed for login. Use username."]
+            })
+        attrs["username"] = username
+        attrs["password"] = password
+        return attrs

@@ -1,0 +1,105 @@
+from rest_framework import generics, permissions, status
+from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle, SimpleRateThrottle
+from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
+from django.contrib.auth import get_user_model
+from uuid import uuid4
+from ..models import Post, Comment, Tag, Vote, Email
+from ..serializers import RegisterSerializer, LoginSerializer
+from ..utils import error_envelope
+
+
+class RegisterView(APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "register"
+
+    def post(self, request):
+        serializer = RegisterSerializer(data=request.data)
+        if not serializer.is_valid():
+            field_errors = {}
+            for field, errors in serializer.errors.items():
+                field_errors[field] = errors
+            return error_envelope(
+                code="VALIDATION_ERROR",
+                message="Invalid registration data.",
+                fields=field_errors,
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        account = serializer.save()
+        refresh = RefreshToken.for_user(account)
+        return Response({
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+            "username": str(account.username),
+        }, status=status.HTTP_201_CREATED)
+
+
+class LoginUsernameIpThrottle(SimpleRateThrottle):
+    scope = "login"
+
+    def get_cache_key(self, request, view):
+        ident = self.get_ident(request)
+        try:
+            raw_name = (request.data.get("username") or "").strip()
+        except Exception:
+            raw_name = ""
+        token = raw_name if raw_name else "_blank_"
+        return f"throttle_{self.scope}_{ident}_{token}"
+
+
+class LoginView(APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [LoginUsernameIpThrottle]
+
+    def throttled(self, request, wait):
+        resp = error_envelope(
+            code="RATE_LIMIT_EXCEEDED",
+            message="Too many login attempts. Please try again later.",
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+        if wait is not None:
+            resp["Retry-After"] = str(int(wait))
+        return resp
+
+    def post(self, request):
+        trace_id = str(uuid4())
+        serializer = LoginSerializer(data=request.data)
+        if not serializer.is_valid():
+            return error_envelope(
+                code="VALIDATION_ERROR",
+                message="Invalid login data.",
+                fields=serializer.errors,
+                status_code=status.HTTP_400_BAD_REQUEST,
+                trace_id=trace_id,
+            )
+
+        username = serializer.validated_data["username"]
+        password = serializer.validated_data["password"]
+
+        User = get_user_model()
+        user = User.objects.filter(username__iexact=username).first()
+        if not user or not user.check_password(password):
+            return error_envelope(
+                code="AUTH_INVALID_CREDENTIALS",
+                message="Invalid username or password.",
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                trace_id=trace_id,
+            )
+
+        if not user.is_active:
+            return error_envelope(
+                code="AUTH_ACCOUNT_DISABLED",
+                message="Account is disabled.",
+                status_code=status.HTTP_403_FORBIDDEN,
+                trace_id=trace_id,
+            )
+
+        refresh = RefreshToken.for_user(user)
+        return Response({
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+            "username": str(user.username),
+        }, status=status.HTTP_200_OK)

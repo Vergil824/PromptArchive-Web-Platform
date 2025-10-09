@@ -1,0 +1,83 @@
+@plugin "tailwindcss-animate";
+@import "tailwindcss";
+
+@theme {
+  /* Main colors from Figma design */
+  --color-background: oklch(1 0 0); /* #ffffff - white background */
+  --color-foreground: oklch(0.08 0.02 280); /* #030213 - deep blue-black text */
+  
+  /* Card colors */
+  --color-card: oklch(1 0 0); /* white cards */
+  --color-card-foreground: oklch(0.08 0.02 280);
+  
+  /* Popover colors */
+  --color-popover: oklch(1 0 0);
+  --color-popover-foreground: oklch(0.08 0.02 280);
+  
+  /* Primary colors - neutral dark */
+  --color-primary: oklch(0.08 0.02 280); /* #030213 */
+  --color-primary-foreground: oklch(1 0 0);
+  
+  /* Secondary colors - light gray backgrounds from Figma */
+  --color-secondary: oklch(0.94 0.005 240); /* #eceef0 */
+  --color-secondary-foreground: oklch(0.08 0.02 280);
+  
+  /* Muted colors - gray text from Figma */
+  --color-muted: oklch(0.96 0.003 270); /* #f3f3f5 - input backgrounds */
+  --color-muted-foreground: oklch(0.5 0.02 280); /* #717182 - gray text */
+  
+  /* Accent colors */
+  --color-accent: oklch(0.94 0.005 240);
+  --color-accent-foreground: oklch(0.08 0.02 280);
+  
+  /* Success color - green from Verify Post button */
+  --color-success: oklch(0.6 0.18 145); /* #00a63e - green theme color */
+  --color-success-foreground: oklch(1 0 0);
+  
+  /* Destructive colors */
+  --color-destructive: oklch(0.55 0.22 25); /* red for delete actions */
+  --color-destructive-foreground: oklch(1 0 0);
+  
+  /* Border and input colors from Figma */
+  --color-border: oklch(0 0 0 / 10%); /* rgba(0,0,0,0.1) - semi-transparent borders */
+  --color-input: oklch(0.96 0.003 270); /* #f3f3f5 - input backgrounds */
+  --color-ring: oklch(0.08 0.02 280 / 50%); /* focus ring */
+  
+  /* Neutral scale for backgrounds */
+  --color-neutral-50: oklch(0.98 0 0);
+  --color-neutral-100: oklch(0.96 0.003 270); /* #f3f3f5 */
+  --color-neutral-200: oklch(0.94 0.005 240); /* #eceef0 */
+  --color-neutral-500: oklch(0.5 0.02 280); /* #717182 */
+  --color-neutral-950: oklch(0.08 0.02 280); /* #030213 */
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+}
+
+:root {
+  --radius: 0.5rem; /* 8px - matches Figma design rounded corners */
+}
+
+.dark {
+  /* Dark mode can be customized later if needed */
+  --color-background: oklch(0.12 0.01 280);
+  --color-foreground: oklch(0.98 0 0);
+  --color-card: oklch(0.15 0.01 280);
+  --color-card-foreground: oklch(0.98 0 0);
+  --color-muted: oklch(0.2 0.01 280);
+  --color-muted-foreground: oklch(0.65 0.01 280);
+  --color-border: oklch(1 0 0 / 15%);
+}
+
+@layer base {
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+}

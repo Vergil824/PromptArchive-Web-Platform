@@ -8,6 +8,9 @@ from uuid import uuid4
 from ..models import Post, Comment, Tag, Vote, Email
 from ..serializers import RegisterSerializer, LoginSerializer
 from ..utils import error_envelope
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class RegisterView(APIView):
@@ -18,6 +21,13 @@ class RegisterView(APIView):
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         if not serializer.is_valid():
+            # Log validation errors without exposing raw password
+            safe_payload = {
+                "username": request.data.get("username"),
+                "email": request.data.get("email"),
+                "password_len": len(request.data.get("password") or ""),
+            }
+            logger.info("Registration validation failed: payload=%s errors=%s", safe_payload, serializer.errors)
             field_errors = {}
             for field, errors in serializer.errors.items():
                 field_errors[field] = errors

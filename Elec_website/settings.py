@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 
 from pathlib import Path
 import os
+from datetime import timedelta
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -41,6 +42,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "forum",
+    "rest_framework_simplejwt.token_blacklist",
 ]
 
 CSRF_TRUSTED_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
@@ -152,6 +154,13 @@ REST_FRAMEWORK = {
         "register": "5/hour",
         "login": "5/min",
     },
+}
+
+# SIMPLE JWT Settings
+SIMPLE_JWT = {
+    "BLACKLIST_AFTER_ROTATION": True,
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=3),
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
 }
 
 # External email validation (SweepMails)

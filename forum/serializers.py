@@ -4,7 +4,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core import exceptions
 from rest_framework import serializers as drf_serializers
 from .models import Email
-from .utils import is_email_valid_via_sweepmails
+from .utils import is_email_valid_via_purechecker
 
 
 class TagSerializer(serializers.ModelSerializer):
@@ -50,7 +50,7 @@ class RegisterSerializer(drf_serializers.Serializer):
     password = drf_serializers.CharField(write_only=True)
 
     def validate_email(self, value):
-        if not is_email_valid_via_sweepmails(value):
+        if not is_email_valid_via_purechecker(value):
             raise drf_serializers.ValidationError("Invalid email address.")
         if Email.objects.filter(email=value).exists():
             raise drf_serializers.ValidationError("Email already registered.")

@@ -1,1 +1,1 @@
-from .User import LoginView, RegisterView
+from .User import LoginView, RegisterView, LogoutView

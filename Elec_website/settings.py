@@ -17,8 +17,14 @@ from dotenv import load_dotenv
 # Load environment variables from .env file
 load_dotenv()
 
+from dotenv import load_dotenv
+from datetime import timedelta
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load environment variables from project root .env (if present)
+load_dotenv(dotenv_path=BASE_DIR / ".env")
 
 
 # Quick-start development settings - unsuitable for production
@@ -45,6 +51,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "forum",
+    "rest_framework_simplejwt.token_blacklist",
 ]
 
 CSRF_TRUSTED_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
@@ -177,10 +184,25 @@ REST_FRAMEWORK = {
     },
 }
 
+# External email validation (PureChecker)
+PURECHECKER_API_URL = os.environ.get("PURECHECKER_API_URL", "https://purechecker.com/api/v1/single-check")
+PURECHECKER_USERID = os.environ.get("PURECHECKER_USERID")
+PURECHECKER_API_TOKEN = os.environ.get("PURECHECKER_API_TOKEN")
+PURECHECKER_TIMEOUT_SECONDS = int(os.environ.get("PURECHECKER_TIMEOUT_SECONDS", "15"))
+PURECHECKER_RETRIES = int(os.environ.get("PURECHECKER_RETRIES", "1"))
+PURECHECKER_FAIL_OPEN = os.environ.get("PURECHECKER_FAIL_OPEN", "false").lower() in ("1", "true", "yes")
+
 # External email validation (SweepMails)
 SWEEPMAILS_API_URL = os.environ.get("SWEEPMAILS_API_URL", "https://api.sweepemails.com/v1/check")
 SWEEPMAILS_API_KEY = os.environ.get("SWEEPMAILS_API_KEY")
 SWEEPMAILS_STRICT = os.environ.get("SWEEPMAILS_STRICT", "false").lower() in ("1", "true", "yes")
+
+# SIMPLE JWT Settings
+SIMPLE_JWT = {
+    "BLACKLIST_AFTER_ROTATION": True,
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=3),
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+}
 
 # Basic logging to see email validation logs in console
 LOGGING = {

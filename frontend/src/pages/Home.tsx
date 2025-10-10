@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search, ChevronDown, Plus, User, LogOut } from 'lucide-react';
-import { getUsername, clearTokens } from '../lib/auth';
+import { getUsername, clearTokens, getRefreshToken } from '../lib/auth';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,9 +31,17 @@ export default function Home() {
   });
 
   // Handle logout
-  const handleLogout = () => {
-    clearTokens();
-    navigate('/login');
+  const handleLogout = async () => {
+    try {
+      const refresh = getRefreshToken();
+      // Call backend to blacklist tokens (access via Authorization header, refresh in body)
+      await api.post('/auth/logout', { refresh });
+    } catch (_) {
+      // Ignore errors to ensure UX proceeds
+    } finally {
+      clearTokens();
+      navigate('/login');
+    }
   };
 
   // Get unique models and domains from posts

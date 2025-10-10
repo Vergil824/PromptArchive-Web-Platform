@@ -8,7 +8,7 @@ from .models import Account, Email
 class RegistrationTests(APITestCase):
     def test_register_success(self):
         url = reverse("auth-register")
-        with patch("forum.utils.is_email_valid_via_sweepmails", return_value=True):
+        with patch("forum.utils.is_email_valid_via_purechecker", return_value=True):
             response = self.client.post(url, {
                 "username": "alice",
                 "email": "alice@example.com",
@@ -23,7 +23,7 @@ class RegistrationTests(APITestCase):
 
     def test_register_invalid_email(self):
         url = reverse("auth-register")
-        with patch("forum.utils.is_email_valid_via_sweepmails", return_value=False):
+        with patch("forum.utils.is_email_valid_via_purechecker", return_value=False):
             response = self.client.post(url, {
                 "username": "bob",
                 "email": "not-an-email",
@@ -38,7 +38,7 @@ class RegistrationTests(APITestCase):
     def test_register_duplicate_username(self):
         Account.objects.create_user(username="charlie", password="StrongPassw0rd!")
         url = reverse("auth-register")
-        with patch("forum.utils.is_email_valid_via_sweepmails", return_value=True):
+        with patch("forum.utils.is_email_valid_via_purechecker", return_value=True):
             response = self.client.post(url, {
                 "username": "charlie",
                 "email": "charlie@example.com",
@@ -50,7 +50,7 @@ class RegistrationTests(APITestCase):
 
     def test_register_weak_password(self):
         url = reverse("auth-register")
-        with patch("forum.utils.is_email_valid_via_sweepmails", return_value=True):
+        with patch("forum.utils.is_email_valid_via_purechecker", return_value=True):
             response = self.client.post(url, {
                 "username": "dana",
                 "email": "dana@example.com",

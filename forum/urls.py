@@ -1,8 +1,8 @@
 from django.urls import path
-from forum.views import LoginView, RegisterView
+from forum.views import LoginView, RegisterView, PostListCreate
 
 urlpatterns = [
-    #path("post/", views.PostListCreate.as_view(), name="post-list-create"),
+    path("posts/", PostListCreate.as_view(), name="post-list-create"),
     #path("post/<int:pk>/", views.PostDetail.as_view(), name="post-detail"),
     #path("comments/", views.CommentListCreate.as_view(), name="comment-list-create"),
     #path("tags/", views.TagListCreate.as_view(), name="tag-list-create"),

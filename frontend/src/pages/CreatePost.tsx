@@ -15,14 +15,23 @@ export default function CreatePost() {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.post('/posts', {
-        title,
-        prompt_text: prompt,
-        contents: [
-          { type: 'text', text_body: '', model_name: 'unknown', model_version: 'unknown', tokens_used: 0, cost: 0, latency_ms: 0 },
-        ],
+      // const res = await api.post('/posts/', {
+      //   title,
+      //   prompt_text: prompt,
+      //   contents: [
+      //     { type: 'text', text_body: '', model_name: 'unknown', model_version: 'unknown', tokens_used: 0, cost: 0, latency_ms: 0 },
+      //   ],
+      // });
+      const res = await api.post('/posts/', {
+          title,
+          body: prompt,  // matches Post model
       });
-      navigate(`/posts/${res.data?.id ?? ''}`);
+
+      // navigate(`/posts/${res.data?.id ?? ''}`);
+      // Instead of navigating to /posts/:id, just go back to home
+      navigate("/");
+
+
     } catch (err: any) {
       setError(err?.response?.data?.error?.message || 'Failed to create post');
     } finally {

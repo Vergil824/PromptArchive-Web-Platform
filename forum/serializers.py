@@ -33,15 +33,26 @@ class VoteSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
+# class PostSerializer(serializers.ModelSerializer):
+#     comments = CommentSerializer(many=True, read_only=True)
+#     contents = PostContentSerializer(many=True, read_only=True)
+#     tags = TagSerializer(many=True, read_only=True)
+#     votes = VoteSerializer(many=True, read_only=True)
+
+#     class Meta:
+#         model = Post
+#         fields = "__all__"
 class PostSerializer(serializers.ModelSerializer):
     comments = CommentSerializer(many=True, read_only=True)
     contents = PostContentSerializer(many=True, read_only=True)
     tags = TagSerializer(many=True, read_only=True)
     votes = VoteSerializer(many=True, read_only=True)
+    creator = serializers.StringRelatedField(read_only=True)  # <- add this line
 
     class Meta:
         model = Post
         fields = "__all__"
+
 
 
 class RegisterSerializer(drf_serializers.Serializer):

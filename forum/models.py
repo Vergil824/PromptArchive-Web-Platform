@@ -18,7 +18,7 @@ class Tag(models.Model):
 class Post(models.Model):
     creator = models.ForeignKey(Account, on_delete=models.CASCADE)
     title = models.CharField(max_length=200)
-    body = models.TextField(blank=True)
+    prompt_text = models.TextField(blank=True, max_length=1000) # Double check this
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     verified = models.BooleanField(default=False)

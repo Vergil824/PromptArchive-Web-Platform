@@ -13,15 +13,26 @@ class TagSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
+# class PostContentSerializer(serializers.ModelSerializer):
+#     # class Meta:
+#     #     model = PostContent
+#     #     fields = "__all__"
+#     class Meta:
+#         model = PostContent
+#         fields = "__all__"
+#         extra_kwargs = {
+#             "post": {"required": False},  # don't require post from frontend
+#         }
 class PostContentSerializer(serializers.ModelSerializer):
-    # class Meta:
-    #     model = PostContent
-    #     fields = "__all__"
+    text_body = serializers.CharField(source='output_text', required=False)
+    tokens_used = serializers.IntegerField(source='tokens', required=False)
+    latency_ms = serializers.FloatField(source='latency', required=False)
+
     class Meta:
         model = PostContent
-        fields = "__all__"
+        fields = '__all__'
         extra_kwargs = {
-            "post": {"required": False},  # don't require post from frontend
+            'post': {'required': False},
         }
 
     
@@ -84,8 +95,6 @@ class PostSerializer(serializers.ModelSerializer):
         for content_data in contents_data:
             PostContent.objects.create(post=post, **content_data)
         return post
-
-
 
 
 

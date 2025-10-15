@@ -263,13 +263,3 @@ export default function CreatePost() {
   );
 }
 
-
-
-
-
-
-
-
-
-
-

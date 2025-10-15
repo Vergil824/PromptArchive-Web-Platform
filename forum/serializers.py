@@ -24,6 +24,7 @@ class TagSerializer(serializers.ModelSerializer):
 #             "post": {"required": False},  # don't require post from frontend
 #         }
 class PostContentSerializer(serializers.ModelSerializer):
+    type = serializers.CharField(source='output_type', required=False)
     text_body = serializers.CharField(source='output_text', required=False)
     tokens_used = serializers.IntegerField(source='tokens', required=False)
     latency_ms = serializers.FloatField(source='latency', required=False)

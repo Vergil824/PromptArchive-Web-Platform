@@ -32,6 +32,7 @@ class Post(models.Model):
 
 class PostContent(models.Model):
     post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="contents")
+    output_type = models.CharField(max_length=50, blank=True)
     output_text = models.TextField(blank=True)
     screenshot = models.ImageField(upload_to="screenshots/", blank=True, null=True)
     share_link = models.URLField(blank=True)

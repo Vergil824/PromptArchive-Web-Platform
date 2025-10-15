@@ -67,7 +67,8 @@ class VoteSerializer(serializers.ModelSerializer):
 #         return post
 
 class PostSerializer(serializers.ModelSerializer):
-    contents = PostContentSerializer(many=True)
+    #contents = PostContentSerializer(many=True)
+    contents = PostContentSerializer(many=True, required=False)  # <- optional
     creator = serializers.StringRelatedField(read_only=True)
 
     class Meta:

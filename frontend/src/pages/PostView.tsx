@@ -7,7 +7,7 @@ export default function PostView() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ['posts', id],
     queryFn: async () => {
-      const res = await api.get(`/posts/${id}`);
+      const res = await api.get(`/posts/${id}/`);
       return res.data;
     },
     enabled: !!id,
@@ -23,11 +23,3 @@ export default function PostView() {
     </div>
   );
 }
-
-
-
-
-
-
-
-

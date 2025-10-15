@@ -1,2 +1,2 @@
 from .User import LoginView, RegisterView
-from .Post import PostListCreate
+from .Post import PostListCreate, PostDetail

@@ -1,5 +1,5 @@
 from django.urls import path
-from forum.views import LoginView, RegisterView, LogoutView
+from forum.views import *
 
 urlpatterns = [
     #path("post/", views.PostListCreate.as_view(), name="post-list-create"),
@@ -10,4 +10,8 @@ urlpatterns = [
     path("auth/register", RegisterView.as_view(), name="auth-register"),
     path("auth/login", LoginView.as_view(), name="auth-login"),
     path("auth/logout", LogoutView.as_view(), name="auth-logout"),
+
+    # Voting
+    path("post/<int:post_id>/vote/like", LikePostView.as_view(), name="post-like"),
+    path("post/<int:post_id>/vote/dislike", DislikePostView.as_view(), name="post-dislike"),
 ]

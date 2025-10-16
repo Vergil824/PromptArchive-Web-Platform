@@ -53,7 +53,7 @@ describe('Login page', () => {
 
   it('renders labels and forgot password link', () => {
     render(<Login />);
-    expect(screen.getByLabelText(/email or username/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
     expect(screen.getByText(/forgot password/i)).toHaveAttribute('href', '/reset-password');
   });
@@ -61,7 +61,7 @@ describe('Login page', () => {
   it('successful login stores tokens and navigates', async () => {
     (api.post as any).mockResolvedValueOnce({ data: { access: 'a', refresh: 'r', username: 'u' } });
     render(<Login />);
-    await userEvent.type(screen.getByLabelText(/email or username/i), 'u');
+    await userEvent.type(screen.getByLabelText(/username/i), 'u');
     await userEvent.type(screen.getByLabelText(/password/i), 'p');
     await userEvent.click(screen.getByRole('button', { name: /sign in/i }));
     await waitFor(() => expect(setTokensSpy).toHaveBeenCalled());
@@ -70,7 +70,7 @@ describe('Login page', () => {
   it('maps invalid credentials error', async () => {
     (api.post as any).mockRejectedValueOnce(makeAxiosError(401, 'AUTH_INVALID_CREDENTIALS', 'Invalid username or password.'));
     render(<Login />);
-    await userEvent.type(screen.getByLabelText(/email or username/i), 'u');
+    await userEvent.type(screen.getByLabelText(/username/i), 'u');
     await userEvent.type(screen.getByLabelText(/password/i), 'bad');
     await userEvent.click(screen.getByRole('button', { name: /sign in/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/invalid username or password/i);
@@ -79,7 +79,7 @@ describe('Login page', () => {
   it('maps disabled account error', async () => {
     (api.post as any).mockRejectedValueOnce(makeAxiosError(403, 'AUTH_ACCOUNT_DISABLED', 'Account is disabled.'));
     render(<Login />);
-    await userEvent.type(screen.getByLabelText(/email or username/i), 'u');
+    await userEvent.type(screen.getByLabelText(/username/i), 'u');
     await userEvent.type(screen.getByLabelText(/password/i), 'p');
     await userEvent.click(screen.getByRole('button', { name: /sign in/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/account is disabled/i);
@@ -88,7 +88,7 @@ describe('Login page', () => {
   it('maps unverified error', async () => {
     (api.post as any).mockRejectedValueOnce(makeAxiosError(403, 'AUTH_UNVERIFIED', 'Email is not verified.'));
     render(<Login />);
-    await userEvent.type(screen.getByLabelText(/email or username/i), 'u@example.com');
+    await userEvent.type(screen.getByLabelText(/username/i), 'u@example.com');
     await userEvent.type(screen.getByLabelText(/password/i), 'p');
     await userEvent.click(screen.getByRole('button', { name: /sign in/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/email is not verified/i);
@@ -97,7 +97,7 @@ describe('Login page', () => {
   it('maps throttle error', async () => {
     (api.post as any).mockRejectedValueOnce(makeAxiosError(429, 'RATE_LIMIT_EXCEEDED', 'Too many login attempts. Please try again later.'));
     render(<Login />);
-    await userEvent.type(screen.getByLabelText(/email or username/i), 'u');
+    await userEvent.type(screen.getByLabelText(/username/i), 'u');
     await userEvent.type(screen.getByLabelText(/password/i), 'p');
     await userEvent.click(screen.getByRole('button', { name: /sign in/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/too many/i);

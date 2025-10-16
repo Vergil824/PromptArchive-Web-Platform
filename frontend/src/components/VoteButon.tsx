@@ -1,0 +1,127 @@
+// frontend/src/components/ui/vote-buttons.tsx
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { ArrowBigUp, ArrowBigDown } from 'lucide-react'
+import { api } from '@/lib/api'
+import { cn } from '@/lib/utils'
+
+type Vote = -1 | 0 | 1
+
+type Props = {
+  postId: number
+  initialScore?: number
+  initialUserVote?: Vote
+  className?: string
+  onChange?: (v: { score: number; userVote: Vote }) => void
+}
+
+export function VoteButtons({
+  postId,
+  initialScore = 0,
+  initialUserVote = 0,
+  className,
+  onChange,
+}: Props) {
+  const [score, setScore] = useState(initialScore)
+  const [userVote, setUserVote] = useState<Vote>(initialUserVote)
+  const [loading, setLoading] = useState(false)
+
+  const apply = (next: Vote) => {
+    const nextScore = score - userVote + next
+    setScore(nextScore)
+    setUserVote(next)
+    onChange?.({ score: nextScore, userVote: next })
+  }
+
+  const revert = (prevVote: Vote, prevScore: number) => {
+    setUserVote(prevVote)
+    setScore(prevScore)
+  }
+
+  const handleUp = async (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (loading) return
+    const prevVote = userVote
+    const prevScore = score
+    const nextVote: Vote = prevVote === 1 ? 0 : 1
+    apply(nextVote)
+    setLoading(true)
+    try {
+      if (nextVote === 1) {
+        await api.post(`/post/${postId}/vote/like`)
+      } else {
+        await api.delete(`/post/${postId}/vote/like`)
+      }
+    } catch (err: any) {
+      if (err?.response?.status === 401) {
+        // Unauthorised
+      }
+      revert(prevVote, prevScore)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleDown = async (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (loading) return
+    const prevVote = userVote
+    const prevScore = score
+    const nextVote: Vote = prevVote === -1 ? 0 : -1
+    apply(nextVote)
+    setLoading(true)
+    try {
+      if (nextVote === -1) {
+        await api.post(`/post/${postId}/vote/dislike`)
+      } else {
+        await api.delete(`/post/${postId}/vote/dislike`)
+      }
+    } catch (err: any) {
+      if (err?.response?.status === 401) {
+        // Unauthorised
+      }
+      revert(prevVote, prevScore)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div
+      className={cn(
+        'inline-flex items-center gap-1 bg-background text-sm',
+        className
+      )}
+    >
+      <Button
+        variant="ghost"
+        size="icon"
+        className={cn(
+          'w-7 h-5 rounded-full hover:bg-secondary transition-all duration-200 ease-in-out hover:scale-125',
+          userVote === 1 && 'bg-black dark:bg-black text-white'
+        )}
+        aria-label="Upvote"
+        onClick={handleUp}
+        disabled={loading}
+      >
+        <ArrowBigUp className="w-5 h-5" />
+      </Button>
+      <span className="text-sm font-medium text-neutral-950">{score}</span>
+      <Button
+        variant="ghost"
+        size="icon"
+        className={cn(
+          'w-7 h-5 rounded-full hover:bg-secondary transition-all duration-200 ease-in-out hover:scale-125',
+          userVote === -1 && 'bg-black dark:bg-black text-white'
+        )}
+        aria-label="Downvote"
+        onClick={handleDown}
+        disabled={loading}
+      >
+        <ArrowBigDown className="w-5 h-5" />
+      </Button>
+    </div>
+  )
+}

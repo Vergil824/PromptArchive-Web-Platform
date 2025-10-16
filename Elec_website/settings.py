@@ -12,21 +12,31 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 
 from pathlib import Path
 import os
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
+
+from dotenv import load_dotenv
+from datetime import timedelta
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load environment variables from project root .env (if present)
+load_dotenv(dotenv_path=BASE_DIR / ".env")
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure--)$9(*6y#q2n&!d#r)j)a$4@le6)lbwzif=(0x$ngen_@r6d$j"
+SECRET_KEY = os.environ.get("SECRET_KEY", "django-insecure--)$9(*6y#q2n&!d#r)j)a$4@le6)lbwzif=(0x$ngen_@r6d$j")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get("DEBUG", "True").lower() in ("true", "1", "yes")
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "").split(",") if os.environ.get("ALLOWED_HOSTS") else []
 
 
 # Application definition
@@ -41,6 +51,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "forum",
+    "rest_framework_simplejwt.token_blacklist",
 ]
 
 CSRF_TRUSTED_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
@@ -81,12 +92,31 @@ WSGI_APPLICATION = "Elec_website.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+USE_SUPABASE = os.environ.get("USE_SUPABASE", "false").lower() in ("true", "1", "yes")
+
+if USE_SUPABASE:
+    # Use Supabase PostgreSQL
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.environ.get("SUPABASE_DB_NAME", "postgres"),
+            "USER": os.environ.get("SUPABASE_DB_USER", "postgres"),
+            "PASSWORD": os.environ.get("SUPABASE_DB_PASSWORD"),
+            "HOST": os.environ.get("SUPABASE_DB_HOST"),
+            "PORT": os.environ.get("SUPABASE_DB_PORT", "5432"),
+            "OPTIONS": {
+                "sslmode": "require",
+            },
+        }
     }
-}
+else:
+    # Fallback to SQLite for local development
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 
 # Password validation
@@ -154,10 +184,25 @@ REST_FRAMEWORK = {
     },
 }
 
+# External email validation (PureChecker)
+PURECHECKER_API_URL = os.environ.get("PURECHECKER_API_URL", "https://purechecker.com/api/v1/single-check")
+PURECHECKER_USERID = os.environ.get("PURECHECKER_USERID")
+PURECHECKER_API_TOKEN = os.environ.get("PURECHECKER_API_TOKEN")
+PURECHECKER_TIMEOUT_SECONDS = int(os.environ.get("PURECHECKER_TIMEOUT_SECONDS", "15"))
+PURECHECKER_RETRIES = int(os.environ.get("PURECHECKER_RETRIES", "1"))
+PURECHECKER_FAIL_OPEN = os.environ.get("PURECHECKER_FAIL_OPEN", "false").lower() in ("1", "true", "yes")
+
 # External email validation (SweepMails)
 SWEEPMAILS_API_URL = os.environ.get("SWEEPMAILS_API_URL", "https://api.sweepemails.com/v1/check")
 SWEEPMAILS_API_KEY = os.environ.get("SWEEPMAILS_API_KEY")
 SWEEPMAILS_STRICT = os.environ.get("SWEEPMAILS_STRICT", "false").lower() in ("1", "true", "yes")
+
+# SIMPLE JWT Settings
+SIMPLE_JWT = {
+    "BLACKLIST_AFTER_ROTATION": True,
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=3),
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+}
 
 # Basic logging to see email validation logs in console
 LOGGING = {
@@ -176,3 +221,8 @@ LOGGING = {
         },
     },
 }
+
+# Supabase Configuration
+SUPABASE_URL = os.environ.get("SUPABASE_URL")
+SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY")
+SUPABASE_SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_KEY")

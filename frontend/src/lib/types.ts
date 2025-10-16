@@ -15,6 +15,7 @@ export type PostListItem = {
   output_count?: number;
   total_tokens?: number;
   estimated_cost?: number;
+  image_urls?: string[];
 };
 
 

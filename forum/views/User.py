@@ -2,7 +2,8 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle, SimpleRateThrottle
 from rest_framework.views import APIView
-from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.tokens import RefreshToken, AccessToken
+from rest_framework_simplejwt.exceptions import TokenError
 from django.contrib.auth import get_user_model
 from uuid import uuid4
 from ..models import Post, Comment, Tag, Vote, Email
@@ -113,3 +114,45 @@ class LoginView(APIView):
             "refresh": str(refresh),
             "username": str(user.username),
         }, status=status.HTTP_200_OK)
+
+class LogoutView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        """Blacklist both refresh and access tokens on logout.
+        The client should send the refresh token in the body; access token comes from Authorization header.
+        """
+        refresh_str = request.data.get("refresh")
+
+        # Attempt to blacklist the refresh token first (if provided)
+        if refresh_str:
+            try:
+                refresh_token = RefreshToken(refresh_str)
+                # Blacklist refresh token (idempotent if already blacklisted)
+                try:
+                    refresh_token.blacklist()
+                except AttributeError:
+                    # If blacklist mixin not available, ignore silently
+                    pass
+            except TokenError:
+                # Invalid/expired refresh token; proceed to handle access token
+                pass
+
+        # Extract bearer access token from Authorization header
+        auth_header = request.META.get("HTTP_AUTHORIZATION", "")
+        token_str = ""
+        if auth_header.lower().startswith("bearer "):
+            token_str = auth_header.split(" ", 1)[1].strip()
+
+        if token_str:
+            try:
+                access_token = AccessToken(token_str)
+                try:
+                    access_token.blacklist()
+                except AttributeError:
+                    pass
+            except TokenError:
+                # Access token invalid/expired; nothing else to do
+                pass
+
+        return Response({"detail": "Logged out"}, status=status.HTTP_200_OK)

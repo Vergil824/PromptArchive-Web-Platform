@@ -25,7 +25,7 @@ class TagSerializer(serializers.ModelSerializer):
 #         }
 class PostContentSerializer(serializers.ModelSerializer):
     type = serializers.CharField(source='output_type', required=False)
-    text_body = serializers.CharField(source='output_text', required=False)
+    text_body = serializers.CharField(source='output_text', required=False, allow_blank = True)
     tokens_used = serializers.IntegerField(source='tokens', required=False)
     latency_ms = serializers.FloatField(source='latency', required=False)
 

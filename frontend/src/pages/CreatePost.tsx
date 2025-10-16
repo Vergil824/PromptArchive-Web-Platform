@@ -190,6 +190,8 @@ export default function CreatePost() {
                         <Input
                           value={output.model_name}
                           onChange={(e) => updateOutput(index, 'model_name', e.target.value)}
+                            required    // addition
+                            placeholder="Enter model name"
                         />
                       </div>
 

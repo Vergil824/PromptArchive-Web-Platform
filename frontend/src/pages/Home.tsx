@@ -5,7 +5,7 @@ import type { PostListItem } from '../lib/types';
 import { Link, useNavigate } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, ChevronDown, Plus, User, LogOut } from 'lucide-react';
+import { Search, ChevronDown, Plus, User, LogOut, ArrowUp } from 'lucide-react';
 import { getUsername, clearTokens, getRefreshToken } from '../lib/auth';
 import {
   DropdownMenu,
@@ -14,18 +14,38 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
+
+// MOCK DATA
+import { mockPosts } from '../lib/mockPost';
 
 export default function Home() {
   const navigate = useNavigate();
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'most_votes' | 'most_downvotes'>('newest');
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [selectedDomain, setSelectedDomain] = useState<string | null>(null);
+  const [showScrollToTop, setShowScrollToTop] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (window.scrollY > 200) { // Show button after scrolling down 200px
+        setShowScrollToTop(true);
+      } else {
+        setShowScrollToTop(false);
+      }
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['posts', 'list'],
     queryFn: async (): Promise<PostListItem[]> => {
-      const res = await api.get('/posts');
+      const res = await api.get('/posts/');
       return res.data?.results ?? res.data ?? [];
     },
   });
@@ -36,8 +56,9 @@ export default function Home() {
       const refresh = getRefreshToken();
       // Call backend to blacklist tokens (access via Authorization header, refresh in body)
       await api.post('/auth/logout', { refresh });
-    } catch (_) {
+    } catch (error) {
       // Ignore errors to ensure UX proceeds
+      console.error(error);
     } finally {
       clearTokens();
       navigate('/login');
@@ -104,7 +125,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
-      <header className="border-b border-border">
+      <header className="sticky top-0 z-50 bg-white border-b border-border">
         <div className="max-w-[1504px] mx-auto px-6 py-4 flex items-center justify-between">
           {/* Logo */}
           <Link to="/" className="text-2xl font-bold text-neutral-950">
@@ -283,6 +304,12 @@ export default function Home() {
         </div>
 
         {/* Posts List */}
+        <div className="space-y-4">
+            {mockPosts.map((postItem) => (
+              <PostCard key={postItem.id} post={postItem} />
+            ))}
+          </div>
+
         {isLoading ? (
           <div className="text-center py-12 text-muted-foreground">Loading posts...</div>
         ) : isError ? (
@@ -301,6 +328,17 @@ export default function Home() {
           </div>
         )}
       </main>
+      {showScrollToTop && (
+        <Button
+          variant="default"
+          size="icon"
+          className="fixed bottom-6 right-6 z-50 rounded-full w-12 h-12 shadow-lg bg-[#030213] hover:bg-[#1a1a2e] text-white"
+          onClick={scrollToTop}
+          aria-label="Scroll to top"
+        >
+          <ArrowUp className="w-6 h-6" />
+        </Button>
+      )}
     </div>
   );
 }

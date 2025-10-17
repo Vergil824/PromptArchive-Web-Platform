@@ -7,7 +7,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 from django.contrib.auth import get_user_model
 from uuid import uuid4
 from ..models import Post, Comment, Tag, Vote, Email
-from ..serializers import RegisterSerializer, LoginSerializer
+from ..serializers import RegisterSerializer, LoginSerializer, PostSerializer
 from ..utils import error_envelope
 import logging
 

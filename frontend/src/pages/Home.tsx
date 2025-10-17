@@ -45,7 +45,7 @@ export default function Home() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ['posts', 'list'],
     queryFn: async (): Promise<PostListItem[]> => {
-      const res = await api.get('/posts');
+      const res = await api.get('/posts/');
       return res.data?.results ?? res.data ?? [];
     },
   });

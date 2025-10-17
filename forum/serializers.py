@@ -13,10 +13,30 @@ class TagSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
+# class PostContentSerializer(serializers.ModelSerializer):
+#     # class Meta:
+#     #     model = PostContent
+#     #     fields = "__all__"
+#     class Meta:
+#         model = PostContent
+#         fields = "__all__"
+#         extra_kwargs = {
+#             "post": {"required": False},  # don't require post from frontend
+#         }
 class PostContentSerializer(serializers.ModelSerializer):
+    type = serializers.CharField(source='output_type', required=False)
+    text_body = serializers.CharField(source='output_text', required=False, allow_blank = True)
+    tokens_used = serializers.IntegerField(source='tokens', required=False)
+    latency_ms = serializers.FloatField(source='latency', required=False)
+
     class Meta:
         model = PostContent
-        fields = "__all__"
+        fields = '__all__'
+        extra_kwargs = {
+            'post': {'required': False},
+        }
+
+    
 
 
 class CommentSerializer(serializers.ModelSerializer):
@@ -33,15 +53,50 @@ class VoteSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
+# class PostSerializer(serializers.ModelSerializer):
+#     comments = CommentSerializer(many=True, read_only=True)
+#     contents = PostContentSerializer(many=True, read_only=True)
+#     tags = TagSerializer(many=True, read_only=True)
+#     votes = VoteSerializer(many=True, read_only=True)
+#     creator = serializers.StringRelatedField(read_only=True)  # <- add this line
+
+#     class Meta:
+#         model = Post
+#         fields = "__all__"
+
+# class PostSerializer(serializers.ModelSerializer):
+#     contents = PostContentSerializer(many=True)
+
+#     class Meta:
+#         model = Post
+#         fields = "__all__"
+
+#     def create(self, validated_data):
+#         contents_data = validated_data.pop('contents', [])
+#         post = Post.objects.create(**validated_data)
+#         for content_data in contents_data:
+#             PostContent.objects.create(post=post, **content_data)
+#         return post
+
 class PostSerializer(serializers.ModelSerializer):
-    comments = CommentSerializer(many=True, read_only=True)
-    contents = PostContentSerializer(many=True, read_only=True)
-    tags = TagSerializer(many=True, read_only=True)
-    votes = VoteSerializer(many=True, read_only=True)
+    #contents = PostContentSerializer(many=True)
+    contents = PostContentSerializer(many=True, required=False)  # <- optional
+    creator = serializers.StringRelatedField(read_only=True)
 
     class Meta:
         model = Post
         fields = "__all__"
+        extra_kwargs = {
+            "tags": {"required": False},
+        }
+
+    def create(self, validated_data):
+        contents_data = validated_data.pop("contents", [])
+        post = Post.objects.create(**validated_data)
+        for content_data in contents_data:
+            PostContent.objects.create(post=post, **content_data)
+        return post
+
 
 
 class RegisterSerializer(drf_serializers.Serializer):

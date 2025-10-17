@@ -19,7 +19,8 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route element={<RequireAuth />}>
           <Route path="/" element={<Home />} />
-          <Route path="/create-post" element={<CreatePost />} />
+          <Route path="/create-post" element={<CreatePost />} />\
+          <Route path="/create" element={<CreatePost />} /> 
           <Route path="/posts/:id" element={<PostView />} />
           <Route path="/posts/:id/edit" element={<EditPost />} />
           <Route path="/profile" element={<Profile />} />

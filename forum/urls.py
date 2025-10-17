@@ -27,6 +27,7 @@ from forum.views import (
     LoginView,
     RegisterView,
     LogoutView,
+    UserProfileView,
     PostListCreate,
     PostDetail,
     LikePostView,
@@ -42,6 +43,9 @@ urlpatterns = [
     path("auth/register", RegisterView.as_view(), name="auth-register"),
     path("auth/login", LoginView.as_view(), name="auth-login"),
     path("auth/logout", LogoutView.as_view(), name="auth-logout"),
+
+    # User Profile
+    path("user/profile", UserProfileView.as_view(), name="user-profile"),
 
     # Voting
     path("post/<int:post_id>/vote/like", LikePostView.as_view(), name="post-like"),

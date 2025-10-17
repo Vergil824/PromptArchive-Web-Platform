@@ -152,3 +152,15 @@ class LoginSerializer(drf_serializers.Serializer):
         attrs["username"] = username
         attrs["password"] = password
         return attrs
+
+
+class UserProfileSerializer(drf_serializers.ModelSerializer):
+    emails = drf_serializers.SerializerMethodField()
+
+    class Meta:
+        model = Account
+        fields = ['id', 'username', 'display_name', 'first_name', 'last_name', 'is_admin', 'emails', 'date_joined']
+        read_only_fields = ['id', 'username', 'date_joined']
+
+    def get_emails(self, obj):
+        return [{'email': e.email, 'is_verified': e.is_verified} for e in obj.emails.all()]

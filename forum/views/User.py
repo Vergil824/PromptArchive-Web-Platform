@@ -7,7 +7,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 from django.contrib.auth import get_user_model
 from uuid import uuid4
 from ..models import Post, Comment, Tag, Vote, Email
-from ..serializers import RegisterSerializer, LoginSerializer, PostSerializer
+from ..serializers import RegisterSerializer, LoginSerializer, PostSerializer, UserProfileSerializer
 from ..utils import error_envelope
 import logging
 
@@ -156,3 +156,25 @@ class LogoutView(APIView):
                 pass
 
         return Response({"detail": "Logged out"}, status=status.HTTP_200_OK)
+
+
+class UserProfileView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        """Get the authenticated user's profile"""
+        serializer = UserProfileSerializer(request.user)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def patch(self, request):
+        """Update the authenticated user's profile"""
+        serializer = UserProfileSerializer(request.user, data=request.data, partial=True)
+        if not serializer.is_valid():
+            return error_envelope(
+                code="VALIDATION_ERROR",
+                message="Invalid profile data.",
+                fields=serializer.errors,
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)

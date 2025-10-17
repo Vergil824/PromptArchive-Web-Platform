@@ -19,7 +19,7 @@ def is_email_valid_via_purechecker(email: str) -> bool:
     - Always perform Django syntax validation first.
     - If PURECHECKER credentials are configured, call PureChecker API.
       Consider valid when response indicates a valid, existing non-disposable email.
-    - If credentials missing or any request error occurs, fallback to syntax-only result (False).
+    - If credentials missing or any request error occurs, fallback to syntax-only result (True if syntax valid).
     """
     # Step 1: Syntax validation
     validator = EmailValidator()
@@ -36,7 +36,7 @@ def is_email_valid_via_purechecker(email: str) -> bool:
     # Step 2: Optional external validation
     if not user_id or not secret:
         logger.debug("PureChecker credentials not configured; skipping external validation for %s", email)
-        return False
+        return True
 
     try:
         logger.debug("Calling PureChecker API at %s for %s", api_url, email)

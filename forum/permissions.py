@@ -33,12 +33,12 @@ def create_permission_for(model, **kwargs):
         Helper function to perform the creation and registry of permissions quickly
     '''
     
-    assert kwargs.get("internalname") != None
-    assert kwargs.get("displayname") != None
+    assert kwargs.get("internalname", None) != None
+    assert kwargs.get("displayname", None) != None
     
-    Permission.objects.create(
-        codename = kwargs.internalname,
-        name = kwargs.displayname,
+    Permission.objects.get_or_create(
+        codename = kwargs["internalname"],
+        name = kwargs["displayname"],
         content_type = ContentType.objects.get_for_model(model),
     )
     

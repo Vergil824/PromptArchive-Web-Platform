@@ -7,9 +7,9 @@ import { ArrowLeft, User, Mail, BadgeCheck } from 'lucide-react';
 
 export default function Profile() {
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['me'],
+    queryKey: ['user-profile'],
     queryFn: async () => {
-      const res = await api.get('/me');
+      const res = await api.get('/user/profile');
       return res.data;
     },
   });
@@ -86,7 +86,12 @@ export default function Profile() {
                   <Mail className="w-5 h-5 text-muted-foreground mt-0.5" />
                   <div>
                     <div className="text-sm font-medium text-neutral-950">Email</div>
-                    <div className="text-sm text-muted-foreground">{data?.email || 'Not provided'}</div>
+                    <div className="text-sm text-muted-foreground">
+                      {data?.emails?.[0]?.email || 'Not provided'}
+                      {data?.emails?.[0]?.is_verified && (
+                        <span className="ml-2 text-xs text-green-600">(Verified)</span>
+                      )}
+                    </div>
                   </div>
                 </div>
 

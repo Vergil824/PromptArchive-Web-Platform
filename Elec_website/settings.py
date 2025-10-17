@@ -10,15 +10,17 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 
-from pathlib import Path
 import os
+from pathlib import Path
+
 from dotenv import load_dotenv
 
 # Load environment variables from .env file
 load_dotenv()
 
-from dotenv import load_dotenv
 from datetime import timedelta
+
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -31,12 +33,18 @@ load_dotenv(dotenv_path=BASE_DIR / ".env")
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get("SECRET_KEY", "django-insecure--)$9(*6y#q2n&!d#r)j)a$4@le6)lbwzif=(0x$ngen_@r6d$j")
+SECRET_KEY = os.environ.get(
+    "SECRET_KEY", "django-insecure--)$9(*6y#q2n&!d#r)j)a$4@le6)lbwzif=(0x$ngen_@r6d$j"
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get("DEBUG", "True").lower() in ("true", "1", "yes")
 
-ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "").split(",") if os.environ.get("ALLOWED_HOSTS") else []
+ALLOWED_HOSTS = (
+    os.environ.get("ALLOWED_HOSTS", "").split(",")
+    if os.environ.get("ALLOWED_HOSTS")
+    else []
+)
 
 
 # Application definition
@@ -54,8 +62,8 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt.token_blacklist",
 ]
 
-CSRF_TRUSTED_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
-CORS_ALLOWED_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
+CSRF_TRUSTED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+CORS_ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -73,7 +81,9 @@ ROOT_URLCONF = "Elec_website.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [BASE_DIR / "frontend" / "dist"] if not DEBUG else [],  # React build directory
+        "DIRS": (
+            [BASE_DIR / "frontend" / "dist"] if not DEBUG else []
+        ),  # React build directory
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -156,9 +166,13 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-STATICFILES_DIRS = [
-    BASE_DIR / "frontend" / "dist",
-] if not DEBUG else []
+STATICFILES_DIRS = (
+    [
+        BASE_DIR / "frontend" / "dist",
+    ]
+    if not DEBUG
+    else []
+)
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
@@ -179,23 +193,35 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.ScopedRateThrottle",
     ],
     "DEFAULT_THROTTLE_RATES": {
-        "register": "5/hour",
-        "login": "5/min",
+        "register": "15/hour",
+        "login": "15/min",
     },
 }
 
 # External email validation (PureChecker)
-PURECHECKER_API_URL = os.environ.get("PURECHECKER_API_URL", "https://purechecker.com/api/v1/single-check")
+PURECHECKER_API_URL = os.environ.get(
+    "PURECHECKER_API_URL", "https://purechecker.com/api/v1/single-check"
+)
 PURECHECKER_USERID = os.environ.get("PURECHECKER_USERID")
 PURECHECKER_API_TOKEN = os.environ.get("PURECHECKER_API_TOKEN")
 PURECHECKER_TIMEOUT_SECONDS = int(os.environ.get("PURECHECKER_TIMEOUT_SECONDS", "15"))
 PURECHECKER_RETRIES = int(os.environ.get("PURECHECKER_RETRIES", "1"))
-PURECHECKER_FAIL_OPEN = os.environ.get("PURECHECKER_FAIL_OPEN", "false").lower() in ("1", "true", "yes")
+PURECHECKER_FAIL_OPEN = os.environ.get("PURECHECKER_FAIL_OPEN", "false").lower() in (
+    "1",
+    "true",
+    "yes",
+)
 
 # External email validation (SweepMails)
-SWEEPMAILS_API_URL = os.environ.get("SWEEPMAILS_API_URL", "https://api.sweepemails.com/v1/check")
+SWEEPMAILS_API_URL = os.environ.get(
+    "SWEEPMAILS_API_URL", "https://api.sweepemails.com/v1/check"
+)
 SWEEPMAILS_API_KEY = os.environ.get("SWEEPMAILS_API_KEY")
-SWEEPMAILS_STRICT = os.environ.get("SWEEPMAILS_STRICT", "false").lower() in ("1", "true", "yes")
+SWEEPMAILS_STRICT = os.environ.get("SWEEPMAILS_STRICT", "false").lower() in (
+    "1",
+    "true",
+    "yes",
+)
 
 # SIMPLE JWT Settings
 SIMPLE_JWT = {

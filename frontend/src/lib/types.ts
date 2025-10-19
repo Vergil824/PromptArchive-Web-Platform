@@ -1,3 +1,5 @@
+export type Vote = -1 | 0 | 1;
+
 export type PostListItem = {
   id: number;
   title: string;
@@ -12,10 +14,8 @@ export type PostListItem = {
   };
   models?: string[];
   domains?: string[];
-  output_count?: number;
-  total_tokens?: number;
-  estimated_cost?: number;
   image_urls?: string[];
+  user_vote?: Vote;
 };
 
 

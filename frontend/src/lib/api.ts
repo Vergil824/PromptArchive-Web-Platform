@@ -1,18 +1,18 @@
 import axios, { AxiosError } from 'axios';
 import type { AxiosInstance } from 'axios';
 import { appConfig } from './config';
-import { clearTokens, getAccessToken, getRefreshToken, setTokens } from './auth';
+import { clearTokens, getAccessToken, getDisplayName, getUsername, setTokens } from './auth';
 
 function createApiClient(): AxiosInstance {
   const instance = axios.create({
     baseURL: appConfig.apiBaseUrl,
-    withCredentials: false, // Without cookie since we are using JWT tokens
+    withCredentials: true, // Enable credentials to send httpOnly cookies
   });
 
   // This is a request interceptor that adds the access token to the request headers
   // Replace with the following everytime we make a request:
   // axios.get('/api/user', {
-  //    headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+  //    headers: { Authorization: `Bearer ${Access token}` }
   // });
   instance.interceptors.request.use((config) => {
     const token = getAccessToken(); 
@@ -34,6 +34,7 @@ function createApiClient(): AxiosInstance {
   }> = [];
 
   // This is an asynchronous function that sends a POST request to the backend to refresh the access token.
+  // The refresh token is automatically sent via httpOnly cookie
   async function refreshAccessToken(): Promise<string | null> {
     if (isRefreshing) {
       return new Promise((resolve, reject) => pendingQueue.push({ resolve, reject })) as Promise<string | null>;
@@ -41,15 +42,16 @@ function createApiClient(): AxiosInstance {
 
     isRefreshing = true;
     try {
-      const refresh = getRefreshToken();
-      if (!refresh) return null;
+      // Send refresh request - refresh token will be sent automatically via httpOnly cookie
       const res = await axios.post(
-        `${appConfig.apiBaseUrl}/auth/refresh`,
-        { refresh },
-        { withCredentials: false }
+        `${appConfig.apiBaseUrl}/auth/session/refresh`,
+        {}, // Empty body - refresh token is in cookie
+        { withCredentials: true } // Include cookies in request
       );
       const newAccess = res.data?.access;
-      if (newAccess) setTokens({ access: newAccess, refresh });
+      if (newAccess) {
+        setTokens({ access: newAccess, username: getUsername() ?? undefined, display_name: getDisplayName() ?? undefined });
+      }
       // Resolve all requests in the queue with the new access token
       pendingQueue.forEach((p) => p.resolve(newAccess ?? null));
       pendingQueue = [];
@@ -81,9 +83,19 @@ function createApiClient(): AxiosInstance {
     }
   );
 
+  // Attach refresh method to instance for external direct use (e.g., RequireAuth)
+  (instance as AxiosInstance & { refreshAccessToken?: () => Promise<string | null> }).refreshAccessToken = refreshAccessToken;
   return instance;
 }
 
-export const api = createApiClient();
+export const api = createApiClient() as AxiosInstance & { refreshAccessToken?: () => Promise<string | null> };
+
+// Provide a named export for direct refresh usage when needed
+export async function refreshAccessToken(): Promise<string | null> {
+  if (typeof api.refreshAccessToken === 'function') {
+    return api.refreshAccessToken();
+  }
+  return null;
+}
 
 

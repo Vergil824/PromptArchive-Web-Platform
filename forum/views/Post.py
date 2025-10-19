@@ -1,19 +1,7 @@
-from django.shortcuts import render
-
 # Create your views here.
 from rest_framework import generics, permissions
 from ..models import Post, Comment, Tag, Vote
-from ..serializers import PostSerializer, CommentSerializer, TagSerializer, VoteSerializer
-
-
-# ---- POSTS ----
-# class PostListCreate(generics.ListCreateAPIView):
-#     queryset = Post.objects.all().order_by("-created_at")
-#     serializer_class = PostSerializer
-#     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
-
-#     def perform_create(self, serializer):
-#         serializer.save(creator=self.request.user)
+from ..serializers import PostSerializer, CommentSerializer, TagSerializer, VoteSerializer, PostListItemSerializer
 
 from rest_framework.response import Response
 
@@ -37,6 +25,19 @@ class PostListCreate(generics.ListCreateAPIView):
         self.perform_create(serializer)
         headers = self.get_success_headers(serializer.data)
         return Response(serializer.data, status=201, headers=headers)
+
+
+class PostListItemsView(generics.ListAPIView):
+    """Read-only list optimized for PostListItem (frontend cards)."""
+    serializer_class = PostListItemSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        return (
+            Post.objects.select_related("creator")
+            .prefetch_related("tags", "comments", "votes", "contents")
+            .order_by("-created_at")
+        )
 
 
 class PostDetail(generics.RetrieveDestroyAPIView):

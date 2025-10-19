@@ -5,6 +5,8 @@ from django.core import exceptions
 from rest_framework import serializers as drf_serializers
 from .models import Email
 from .utils import is_email_valid_via_purechecker
+from django.db.models import Sum
+from django.db.models.functions import Coalesce
 
 
 class TagSerializer(serializers.ModelSerializer):
@@ -12,17 +14,6 @@ class TagSerializer(serializers.ModelSerializer):
         model = Tag
         fields = "__all__"
 
-
-# class PostContentSerializer(serializers.ModelSerializer):
-#     # class Meta:
-#     #     model = PostContent
-#     #     fields = "__all__"
-#     class Meta:
-#         model = PostContent
-#         fields = "__all__"
-#         extra_kwargs = {
-#             "post": {"required": False},  # don't require post from frontend
-#         }
 class PostContentSerializer(serializers.ModelSerializer):
     type = serializers.CharField(source='output_type', required=False)
     text_body = serializers.CharField(source='output_text', required=False, allow_blank = True)
@@ -35,9 +26,6 @@ class PostContentSerializer(serializers.ModelSerializer):
         extra_kwargs = {
             'post': {'required': False},
         }
-
-    
-
 
 class CommentSerializer(serializers.ModelSerializer):
     creator = serializers.StringRelatedField(read_only=True)
@@ -52,35 +40,8 @@ class VoteSerializer(serializers.ModelSerializer):
         model = Vote
         fields = "__all__"
 
-
-# class PostSerializer(serializers.ModelSerializer):
-#     comments = CommentSerializer(many=True, read_only=True)
-#     contents = PostContentSerializer(many=True, read_only=True)
-#     tags = TagSerializer(many=True, read_only=True)
-#     votes = VoteSerializer(many=True, read_only=True)
-#     creator = serializers.StringRelatedField(read_only=True)  # <- add this line
-
-#     class Meta:
-#         model = Post
-#         fields = "__all__"
-
-# class PostSerializer(serializers.ModelSerializer):
-#     contents = PostContentSerializer(many=True)
-
-#     class Meta:
-#         model = Post
-#         fields = "__all__"
-
-#     def create(self, validated_data):
-#         contents_data = validated_data.pop('contents', [])
-#         post = Post.objects.create(**validated_data)
-#         for content_data in contents_data:
-#             PostContent.objects.create(post=post, **content_data)
-#         return post
-
 class PostSerializer(serializers.ModelSerializer):
-    #contents = PostContentSerializer(many=True)
-    contents = PostContentSerializer(many=True, required=False)  # <- optional
+    contents = PostContentSerializer(many=True)
     creator = serializers.StringRelatedField(read_only=True)
 
     class Meta:
@@ -97,6 +58,76 @@ class PostSerializer(serializers.ModelSerializer):
             PostContent.objects.create(post=post, **content_data)
         return post
 
+
+class PostListItemSerializer(serializers.ModelSerializer):
+    author = serializers.SerializerMethodField()
+    comments_count = serializers.SerializerMethodField()
+    score = serializers.SerializerMethodField()
+    models = serializers.SerializerMethodField()
+    domains = serializers.SerializerMethodField()
+    image_urls = serializers.SerializerMethodField()
+
+    user_vote = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Post
+        fields = [
+            'id',
+            'title',
+            'prompt_text',
+            'created_at',
+            'updated_at',
+            'score',
+            'comments_count',
+            'author',
+            'models',
+            'domains',
+            'image_urls',
+            'user_vote',
+        ]
+        read_only_fields = fields
+
+    def get_author(self, obj):
+        creator = getattr(obj, 'creator', None)
+        if not creator:
+            return None
+        return {
+            'username': getattr(creator, 'username', ''),
+        }
+
+    def get_comments_count(self, obj):
+        return obj.comments.count()
+
+    def get_score(self, obj):
+        total = obj.votes.aggregate(total=Coalesce(Sum('value'), 0))['total']
+        return int(total or 0)
+
+    def get_models(self, obj):
+        names = {c.model_name for c in obj.contents.all() if getattr(c, 'model_name', None)}
+        return list(names)
+
+    def get_domains(self, obj):
+        return [t.name for t in obj.tags.all() if getattr(t, 'name', None)]
+
+    def get_image_urls(self, obj):
+        urls = []
+        for c in obj.contents.all():
+            screenshot = getattr(c, 'screenshot', None)
+            # Ensure file exists and has URL
+            if screenshot and getattr(screenshot, 'name', ''):
+                try:
+                    urls.append(screenshot.url)
+                except Exception:
+                    # In case file storage backend cannot resolve URL
+                    pass
+        return urls
+
+    def get_user_vote(self, obj):
+        request = self.context.get('request')
+        if not request or not getattr(request, 'user', None) or not request.user.is_authenticated:
+            return 0
+        v = obj.votes.filter(user=request.user).values_list('value', flat=True).first()
+        return int(v or 0)
 
 
 class RegisterSerializer(drf_serializers.Serializer):
@@ -159,8 +190,9 @@ class UserProfileSerializer(drf_serializers.ModelSerializer):
 
     class Meta:
         model = Account
-        fields = ['id', 'username', 'display_name', 'first_name', 'last_name', 'is_admin', 'emails', 'date_joined']
-        read_only_fields = ['id', 'username', 'date_joined']
+        fields = ['username', 'display_name', 'is_admin', 'emails', 'date_joined']
+        # Only allow display_name to be writable; keep username, date_joined, is_admin and emails read-only
+        read_only_fields = ['username', 'date_joined', 'is_admin', 'emails']
 
     def get_emails(self, obj):
         return [{'email': e.email, 'is_verified': e.is_verified} for e in obj.emails.all()]

@@ -49,9 +49,9 @@ export function VoteButtons({
     setLoading(true)
     try {
       if (nextVote === 1) {
-        await api.post(`/post/${postId}/vote/like`)
+        await api.post(`/post/${postId}/upvote`)
       } else {
-        await api.delete(`/post/${postId}/vote/like`)
+        await api.delete(`/post/${postId}/upvote`)
       }
     } catch (err: any) {
       if (err?.response?.status === 401) {
@@ -74,9 +74,9 @@ export function VoteButtons({
     setLoading(true)
     try {
       if (nextVote === -1) {
-        await api.post(`/post/${postId}/vote/dislike`)
+        await api.post(`/post/${postId}/downvote`)
       } else {
-        await api.delete(`/post/${postId}/vote/dislike`)
+        await api.delete(`/post/${postId}/downvote`)
       }
     } catch (err: any) {
       if (err?.response?.status === 401) {
@@ -100,13 +100,17 @@ export function VoteButtons({
         size="icon"
         className={cn(
           'w-7 h-5 rounded-full hover:bg-secondary transition-all duration-200 ease-in-out hover:scale-125',
-          userVote === 1 && 'bg-black dark:bg-black text-white'
+          userVote === 1 && 'text-black dark:text-white'
         )}
         aria-label="Upvote"
         onClick={handleUp}
         disabled={loading}
       >
-        <ArrowBigUp className="w-5 h-5" />
+        <ArrowBigUp
+          className={cn('w-5 h-5', userVote === 1 && 'fill-current')}
+          fill={userVote === 1 ? 'currentColor' : 'none'}
+          stroke={userVote === 1 ? 'currentColor' : 'currentColor'}
+        />
       </Button>
       <span className="text-sm font-medium text-neutral-950">{score}</span>
       <Button
@@ -114,13 +118,17 @@ export function VoteButtons({
         size="icon"
         className={cn(
           'w-7 h-5 rounded-full hover:bg-secondary transition-all duration-200 ease-in-out hover:scale-125',
-          userVote === -1 && 'bg-black dark:bg-black text-white'
+          userVote === -1 && 'text-black dark:text-white'
         )}
         aria-label="Downvote"
         onClick={handleDown}
         disabled={loading}
       >
-        <ArrowBigDown className="w-5 h-5" />
+        <ArrowBigDown
+          className={cn('w-5 h-5', userVote === -1 && 'fill-current')}
+          fill={userVote === -1 ? 'currentColor' : 'none'}
+          stroke={userVote === -1 ? 'currentColor' : 'currentColor'}
+        />
       </Button>
     </div>
   )

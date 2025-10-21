@@ -262,3 +262,18 @@ LOGGING = {
 SUPABASE_URL = os.environ.get("SUPABASE_URL")
 SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY")
 SUPABASE_SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_KEY")
+
+# Media files configuration
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+
+# Use Supabase Storage for file uploads when configured
+USE_SUPABASE_STORAGE = os.environ.get("USE_SUPABASE_STORAGE", "false").lower() in ("true", "1", "yes")
+
+if USE_SUPABASE_STORAGE and SUPABASE_URL and SUPABASE_SERVICE_KEY:
+    # Use Supabase Storage as default file storage
+    DEFAULT_FILE_STORAGE = "forum.storage.SupabaseStorage"
+    SUPABASE_STORAGE_BUCKET_NAME = os.environ.get("SUPABASE_STORAGE_BUCKET_NAME", "images")
+else:
+    # Fallback to local file storage for development
+    DEFAULT_FILE_STORAGE = "django.core.files.storage.FileSystemStorage"

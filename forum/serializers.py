@@ -15,10 +15,11 @@ class TagSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 class PostContentSerializer(serializers.ModelSerializer):
-    type = serializers.CharField(source='output_type', required=False)
-    text_body = serializers.CharField(source='output_text', required=False, allow_blank = True)
-    tokens_used = serializers.IntegerField(source='tokens', required=False)
-    latency_ms = serializers.FloatField(source='latency', required=False)
+    type = serializers.CharField(source='output_type')  # Made required
+    text_body = serializers.CharField(source='output_type_text', required=False, allow_blank=True)
+    tokens_used = serializers.IntegerField(source='tokens')  # Made required
+    latency_ms = serializers.FloatField(source='latency')  # Made required
+    image_url = serializers.CharField(source='output_type_image_url', required=False, allow_blank=True)
 
     class Meta:
         model = PostContent
@@ -112,14 +113,18 @@ class PostListItemSerializer(serializers.ModelSerializer):
     def get_image_urls(self, obj):
         urls = []
         for c in obj.contents.all():
-            screenshot = getattr(c, 'screenshot', None)
+            output_type_image = getattr(c, 'output_type_image', None)
             # Ensure file exists and has URL
-            if screenshot and getattr(screenshot, 'name', ''):
+            if output_type_image and getattr(output_type_image, 'name', ''):
                 try:
-                    urls.append(screenshot.url)
+                    urls.append(output_type_image.url)
                 except Exception:
                     # In case file storage backend cannot resolve URL
                     pass
+            # Include direct URL field if present
+            direct_url = getattr(c, 'output_type_image_url', '') or ''
+            if direct_url.strip():
+                urls.append(direct_url.strip())
         return urls
 
     def get_user_vote(self, obj):

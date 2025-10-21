@@ -25,19 +25,66 @@ class Post(models.Model):
 
     def __str__(self):
         return self.title
+    
+    def clean(self):
+        """
+        Validate that the post has at least one PostContent.
+        Note: This validation only works for existing posts, not during creation.
+        For creation, validation should be handled at the API/form level.
+        """
+        from django.core.exceptions import ValidationError
+        
+        # Only validate if this is an existing post (has an ID)
+        if self.pk and not self.contents.exists():
+            raise ValidationError("A post must have at least one output (PostContent).")
 
 
 class PostContent(models.Model):
+    # Define output type choices
+    OUTPUT_TYPE_CHOICES = [
+        ('text', 'Text Output'),
+        ('image', 'Image Output'),
+    ]
+    
     post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="contents")
-    output_type = models.CharField(max_length=50, blank=True)
-    output_text = models.TextField(blank=True)
-    screenshot = models.ImageField(upload_to="screenshots/", blank=True, null=True)
-    share_link = models.URLField(blank=True)
+    output_type = models.CharField(max_length=50, choices=OUTPUT_TYPE_CHOICES)  # Made mandatory
+    output_type_text = models.TextField(blank=True)
+    output_type_image = models.ImageField(upload_to="images/", blank=True, null=True)
+    output_type_image_url = models.URLField(blank=True)  # Optional URL alternative to file
+    share_link = models.URLField(blank=True)  # Optional as intended
+    
+    # Mandatory metadata fields
     model_name = models.CharField(max_length=100)
-    model_version = models.CharField(max_length=50)
-    tokens = models.IntegerField(null=True, blank=True)
-    cost = models.FloatField(null=True, blank=True)
-    latency = models.FloatField(null=True, blank=True)
+    tokens = models.IntegerField()  # Made mandatory
+    cost = models.FloatField()  # Made mandatory
+    latency = models.FloatField()  # Made mandatory
+    
+    def clean(self):
+        """
+        Validate that content matches the output_type:
+        - 'text' type must have output_type_text and no output_type_image
+        - 'image' type must have exactly one of: output_type_image OR output_type_image_url, and no output_type_text
+        """
+        from django.core.exceptions import ValidationError
+        
+        if self.output_type == 'text':
+            if not self.output_type_text.strip():
+                raise ValidationError("Text output type requires output_type_text to be provided.")
+            if self.output_type_image:
+                raise ValidationError("Text output type cannot have an image.")
+        
+        elif self.output_type == 'image':
+            has_file = bool(self.output_type_image)
+            has_url = bool((self.output_type_image_url or '').strip())
+            if has_file == has_url:  # both True or both False
+                raise ValidationError("Image output type requires either an image file OR an image URL (exactly one).")
+            if self.output_type_text.strip():
+                raise ValidationError("Image output type cannot have text content.")
+    
+    def save(self, *args, **kwargs):
+        # Run validation before saving
+        self.clean()
+        super().save(*args, **kwargs)
 
 
 class Comment(models.Model):

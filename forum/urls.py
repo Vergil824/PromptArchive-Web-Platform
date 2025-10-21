@@ -10,6 +10,7 @@ from forum.views import (
     LikePostView,
     DislikePostView,
 )
+from .views.ImageUpload import test_image_upload, test_image_delete
 
 urlpatterns = [
     # Posts
@@ -28,4 +29,8 @@ urlpatterns = [
     # Voting
     path("post/<int:post_id>/upvote", LikePostView.as_view(), name="post-like"),
     path("post/<int:post_id>/downvote", DislikePostView.as_view(), name="post-dislike"),
+    
+    # Test endpoints for Supabase Storage
+    path("test-upload/", test_image_upload, name="test-image-upload"),
+    path("test-upload/<str:filename>/", test_image_delete, name="test-image-delete"),
 ]

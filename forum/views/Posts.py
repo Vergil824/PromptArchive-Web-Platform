@@ -1,4 +1,3 @@
-# Create your views here.
 from rest_framework import generics, permissions, status
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.views import APIView # Added from Posts.py
@@ -8,6 +7,7 @@ import requests # Added from Posts.py
 
 from ..models import Post, Comment, Tag, Vote, AI_Model_Name # Merged from Posts.py
 from ..serializers import PostSerializer, CommentSerializer, TagSerializer, PostListItemSerializer, AIModelNameSerializer # Merged from Posts.py
+from ..permissions import can_perform
 
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
@@ -17,7 +17,8 @@ import json
 import uuid
 from datetime import datetime
 
-class PostListCreate(generics.ListCreateAPIView):
+
+class CreatePostView(generics.CreateAPIView):
     serializer_class = PostSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
     # Support multipart/form-data for image uploads and JSON
@@ -272,6 +273,177 @@ class DislikePostView(APIView):
         except Vote.DoesNotExist:
             detail = "no dislike to remove"
         return Response({"detail": detail}, status=status.HTTP_201_CREATED)
+
+
+class PostDetailView(generics.RetrieveAPIView):
+    """
+    Retrieve individual post with all details including comments.
+    Includes user voting status and permission flags.
+    """
+    queryset = Post.objects.select_related('creator').prefetch_related(
+        'contents', 'tags', 'votes', 'comments__creator'
+    )
+    serializer_class = PostSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+        
+        # Add extra context for frontend
+        data = serializer.data
+        
+        # Add user vote status
+        user_vote = 0
+        if request.user.is_authenticated:
+            vote = instance.votes.filter(user=request.user).first()
+            if vote:
+                user_vote = vote.value
+        data['user_vote'] = user_vote
+        
+        # Add permission flags
+        is_owner = request.user.is_authenticated and instance.creator == request.user
+        is_admin = request.user.is_authenticated and request.user.is_admin
+        
+        data['can_edit'] = is_owner or is_admin
+        data['can_delete'] = is_owner or is_admin
+        data['can_like'] = (
+            request.user.is_authenticated and 
+            not is_owner and 
+            request.user.has_perm("forum.mk_like_other")
+        )
+        data['can_dislike'] = (
+            request.user.is_authenticated and 
+            not is_owner and 
+            request.user.has_perm("forum.mk_dislike_other")
+        )
+        
+        # Calculate vote totals
+        from django.db.models import Sum
+        from django.db.models.functions import Coalesce
+        total_score = instance.votes.aggregate(total=Coalesce(Sum('value'), 0))['total'] or 0
+        likes = instance.votes.filter(value=1).count()
+        dislikes = instance.votes.filter(value=-1).count()
+        
+        data['score'] = total_score
+        data['likes_count'] = likes
+        data['dislikes_count'] = dislikes
+        
+        # Add serialized comments
+        comments = instance.comments.select_related('creator').order_by('created_at')
+        data['comments'] = []
+        for comment in comments:
+            comment_data = CommentSerializer(comment).data
+            # Add permission flags for comment deletion
+            can_delete_comment = False
+            if request.user.is_authenticated:
+                is_comment_owner = comment.creator == request.user
+                can_delete_comment = (
+                    (is_comment_owner and request.user.has_perm("forum.rm_comment_self_auth")) or
+                    (not is_comment_owner and request.user.has_perm("forum.rm_comment_other_auth")) or
+                    is_admin or is_owner  # Post owner can delete any comment on their post
+                )
+            comment_data['can_delete'] = can_delete_comment
+            data['comments'].append(comment_data)
+        
+        return Response(data)
+
+
+class DeletePostView(APIView):
+    """
+    Delete a post with proper permission checking.
+    Only allows post owners and admins to delete posts.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request, post_id):
+        post = get_object_or_404(Post, pk=post_id)
+        
+        is_owner = post.creator == request.user
+        is_admin = request.user.is_admin
+        
+        # Check permissions using the permission system
+        can_delete = can_perform(
+            request.user.has_perm("forum.rm_post_self"),
+            request.user.has_perm("forum.rm_post_other"),
+            is_owner
+        ) or is_admin
+        
+        if not can_delete:
+            return Response(
+                {"detail": "You don't have permission to delete this post."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        # Delete the post (cascades to comments, votes, and post contents)
+        post.delete()
+        
+        return Response(
+            {"detail": "Post deleted successfully."},
+            status=status.HTTP_200_OK
+        )
+
+
+class CommentCreateView(generics.CreateAPIView):
+    """
+    Create a new comment on a post.
+    """
+    serializer_class = CommentSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_create(self, serializer):
+        post_id = self.kwargs.get('post_id')
+        post = get_object_or_404(Post, pk=post_id)
+        
+        is_own_post = post.creator == self.request.user
+        
+        # Check permissions
+        can_comment = can_perform(
+            self.request.user.has_perm("forum.mk_comment_self"),
+            self.request.user.has_perm("forum.mk_comment_other"),
+            is_own_post
+        )
+        
+        if not can_comment:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("You don't have permission to comment on this post.")
+        
+        serializer.save(creator=self.request.user, post=post)
+
+
+class CommentDeleteView(APIView):
+    """
+    Delete a comment with proper permission checking.
+    Allows comment owners, post owners, and admins to delete comments.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request, comment_id):
+        comment = get_object_or_404(Comment, pk=comment_id)
+        
+        is_comment_owner = comment.creator == request.user
+        is_post_owner = comment.post.creator == request.user
+        is_admin = request.user.is_admin
+        
+        # Check permissions
+        can_delete = (
+            (is_comment_owner and request.user.has_perm("forum.rm_comment_self_auth")) or
+            (not is_comment_owner and request.user.has_perm("forum.rm_comment_other_auth")) or
+            is_admin or is_post_owner  # Post owner can delete any comment on their post
+        )
+        
+        if not can_delete:
+            return Response(
+                {"detail": "You don't have permission to delete this comment."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        comment.delete()
+        
+        return Response(
+            {"detail": "Comment deleted successfully."},
+            status=status.HTTP_200_OK
+        )
 
 
 class AIModelListView(APIView):

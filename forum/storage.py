@@ -41,6 +41,9 @@ class SupabaseStorage(Storage):
         Save file to Supabase Storage
         """
         try:
+            # Normalize path separators for Supabase (always use forward slashes)
+            name = name.replace('\\', '/')
+            
             # Read content
             if hasattr(content, 'read'):
                 file_content = content.read()

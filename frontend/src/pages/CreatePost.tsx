@@ -143,7 +143,7 @@ export default function CreatePost() {
             ...rest,
             // Map link to share_link if provided
             ...(share_link ? { share_link: share_link } : {}),
-            ...(image_url ? { output_type_image_url: image_url } : {}),
+            ...(image_url ? { image_url: image_url } : {}),
             ...(text_body ? { text_body: text_body } : {}), // Include text_body only if present
           };
         });
@@ -175,7 +175,7 @@ export default function CreatePost() {
         const payload: {
           title: string;
           prompt_text: string;
-          contents: Array<Omit<Output, 'image_file' | 'share_link' | 'image_url' | 'text_body'> & { share_link?: string; output_type_image_url?: string; text_body?: string }>;
+          contents: Array<Omit<Output, 'image_file' | 'share_link' | 'image_url' | 'text_body'> & { share_link?: string; image_url?: string; text_body?: string }>;
           tags?: string[];
         } = {
           title,
@@ -187,7 +187,7 @@ export default function CreatePost() {
               ...rest,
               // Map link to share_link if provided
               ...(share_link ? { share_link: share_link } : {}),
-              ...(image_url ? { output_type_image_url: image_url } : {}),
+              ...(image_url ? { image_url: image_url } : {}),
               ...(text_body ? { text_body: text_body } : {}), // Include text_body only if present
             };
           }),
@@ -387,8 +387,6 @@ export default function CreatePost() {
                           value={output.model_name}
                           onValueChange={(value: string) => updateOutput(index, 'model_name', value)}
                           placeholder={modelsLoading ? "Loading models..." : "Select or search model..."}
-                          searchPlaceholder="Search models..."
-                          emptyText="No models found."
                           disabled={modelsLoading}
                         />
                       </div>

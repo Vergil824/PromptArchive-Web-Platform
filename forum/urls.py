@@ -18,7 +18,7 @@ urlpatterns = [
     # Posts
     path("post/", PostListCreate.as_view(), name="post-create"),
     path("posts/", PostListItemsView.as_view(), name="post-list-items"),
-    path("posts/<int:pk>/", PostDetail.as_view(), name="post-detail"),
+    # path("posts/<int:pk>/", PostDetail.as_view(), name="post-detail"),
     path("tags/", PublicTagList.as_view(), name="tag-list"),
     path("ai-models/", AIModelListView.as_view(), name="ai-model-list"),
 

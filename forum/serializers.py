@@ -69,7 +69,12 @@ class CommentSerializer(serializers.ModelSerializer):
 class PostSerializer(serializers.ModelSerializer):
     contents = PostContentSerializer(many=True)
     creator = serializers.StringRelatedField(read_only=True)
-    tags = serializers.SerializerMethodField()
+    tags = serializers.SlugRelatedField(
+        many=True,
+        slug_field='name',
+        queryset=Tag.objects.all(),
+        required=False  # Make tags optional for update
+    )
 
     class Meta:
         model = Post
@@ -77,12 +82,6 @@ class PostSerializer(serializers.ModelSerializer):
             'id', 'creator', 'title', 'prompt_text', 'created_at',
             'updated_at', 'verified', 'tags', 'contents'
         ]
-        extra_kwargs = {
-            "tags": {"required": False},
-        }
-
-    def get_tags(self, obj): 
-        return [tag.name for tag in obj.tags.all()]
 
     def create(self, validated_data):
         contents_data = validated_data.pop("contents", [])

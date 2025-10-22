@@ -1,7 +1,7 @@
 from .User import SessionView, RegisterView, RefreshTokenView, UserProfileView
 from .Posts import (
     CreatePostView,
-    PostDetailView,
+    PostDetailUpdateView,
     DeletePostView,
     CommentCreateView,
     CommentDeleteView,
@@ -18,7 +18,7 @@ __all__ = [
     "UserProfileView",
     "RefreshTokenView",
     "CreatePostView",
-    "PostDetailView",
+    "PostDetailUpdateView",
     "DeletePostView",
     "CommentCreateView",
     "CommentDeleteView",

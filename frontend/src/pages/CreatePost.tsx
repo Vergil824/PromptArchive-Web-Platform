@@ -28,6 +28,7 @@ interface Output {
   // For frontend use only, not sent directly as JSON
   image_file?: File | null; 
   image_url?: string;
+  previewUrl?: string; // For image preview
 }
 
 export default function CreatePost() {
@@ -135,7 +136,7 @@ export default function CreatePost() {
         formData.append('title', title);
         formData.append('prompt_text', prompt);
         
-        // Prepare contents without file objects (will be added separately)
+        // Prepare contents without file objects and frontend-only fields
         const contentsForApi = outputs.map((output) => {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { image_file, share_link, image_url, text_body, ...rest } = output;
@@ -406,8 +407,8 @@ export default function CreatePost() {
                       ) : output.type === 'image' ? (
                         <div className="space-y-2">
                           <Input
-                            value={output.text_body}
-                            onChange={(e) => updateOutput(index, 'text_body', e.target.value)}
+                            value={output.image_url}
+                            onChange={(e) => updateOutput(index, 'image_url', e.target.value)}
                             placeholder="Image URL"
                             className="bg-[#f3f3f5] border-0 h-9 text-sm"
                           />
@@ -426,15 +427,23 @@ export default function CreatePost() {
                                   const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
                                   if (file.size > MAX_IMAGE_SIZE) {
                                     setError(`Image size exceeds 5MB limit. Please choose a smaller image.`);
-                                    // Optionally clear the input field
                                     e.target.value = ''; 
                                     return;
                                   }
+                                  // Create preview URL for the selected file
+                                  const previewUrl = URL.createObjectURL(file);
+                                  const updated = [...outputs];
+                                  updated[index].image_file = file;
+                                  updated[index].previewUrl = previewUrl;
+                                  updated[index].image_url = '';
+                                  setOutputs(updated);
+                                } else {
+                                  const updated = [...outputs];
+                                  updated[index].image_file = null;
+                                  updated[index].previewUrl = undefined;
+                                  setOutputs(updated);
                                 }
-                                setError(null); // Clear previous errors if valid
-                                const updated = [...outputs];
-                                updated[index].image_file = file;
-                                setOutputs(updated);
+                                setError(null);
                               }}
                             />
                             <Button
@@ -452,6 +461,15 @@ export default function CreatePost() {
                               <span className="text-xs text-neutral-700 mt-1 block truncate">{output.image_file.name}</span>
                             )}
                           </div>
+                          {(output.previewUrl || output.image_url) && (
+                            <div className="flex justify-center mt-4">
+                              <img 
+                                src={output.previewUrl || output.image_url} 
+                                alt="Preview" 
+                                className="max-h-32 rounded border border-[rgba(0,0,0,0.1)] object-contain"
+                              />
+                            </div>
+                          )}
                         </div>
                       ) : null}
                     </div>

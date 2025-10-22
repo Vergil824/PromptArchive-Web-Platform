@@ -179,7 +179,8 @@ class CreatePostView(generics.CreateAPIView):
         return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
 
 
-class PostListItemsView(generics.ListAPIView):
+# queryset --> serializer(data=queryset) --> response
+class PostListItemsView(generics.ListAPIView): 
     """Read-only list optimized for PostListItem (frontend cards)."""
     serializer_class = PostListItemSerializer
     permission_classes = [permissions.AllowAny]
@@ -275,16 +276,17 @@ class DislikePostView(APIView):
         return Response({"detail": detail}, status=status.HTTP_201_CREATED)
 
 
-class PostDetailView(generics.RetrieveAPIView):
+class PostDetailUpdateView(generics.RetrieveUpdateAPIView):
     """
-    Retrieve individual post with all details including comments.
-    Includes user voting status and permission flags.
+    Retrieve or update individual post with all details including comments.
+    GET: Anyone can view; PATCH: Only owner or admin can edit.
     """
     queryset = Post.objects.select_related('creator').prefetch_related(
         'contents', 'tags', 'votes', 'comments__creator'
     )
     serializer_class = PostSerializer
     permission_classes = [permissions.AllowAny]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
@@ -347,6 +349,150 @@ class PostDetailView(generics.RetrieveAPIView):
             data['comments'].append(comment_data)
         
         return Response(data)
+
+    def update(self, request, *args, **kwargs):
+        """
+        Update post with support for image replacement in contents.
+        Accepts JSON or multipart/form-data. When multipart, 'contents' and 'tags' should be JSON strings.
+        """
+        instance = self.get_object()
+
+        # For multipart, convert QueryDict to regular dict to allow modifications
+        data = dict(request.data.items()) if hasattr(request.data, 'items') else request.data.copy()
+
+        print("=" * 80)
+        print("PATCH request received")
+        print("Content-Type:", request.content_type)
+        print("request.data keys:", list(data.keys()))
+        print("request.FILES keys:", list(request.FILES.keys()))
+
+        # Parse JSON strings in multipart form data
+        if 'contents' in data and isinstance(data['contents'], str):
+            try:
+                data['contents'] = json.loads(data['contents'])
+                print(f"✓ Parsed contents JSON ({len(data['contents'])} items)")
+            except json.JSONDecodeError as e:
+                print(f"Failed to parse contents JSON: {e}")
+                return Response(
+                    {'contents': ['Invalid JSON format for contents field']},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+        if 'tags' in data and isinstance(data['tags'], str):
+            try:
+                parsed_tags = json.loads(data['tags'])
+                if not parsed_tags:
+                    del data['tags']
+                else:
+                    data['tags'] = parsed_tags
+            except json.JSONDecodeError:
+                # optional field; ignore parse errors
+                del data['tags']
+
+        # Handle image uploads / replacements
+        if request.FILES:
+            contents = data.get('contents', [])
+            if not isinstance(contents, list):
+                contents = []
+
+            for key, image_file in request.FILES.items():
+                print(f"Processing file: {key} -> {image_file.name}")
+
+                # Validate file
+                allowed_types = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+                if image_file.content_type not in allowed_types:
+                    return Response({'error': f'File type {image_file.content_type} not allowed'}, status=status.HTTP_400_BAD_REQUEST)
+
+                max_size = 5 * 1024 * 1024
+                if image_file.size > max_size:
+                    return Response({'error': 'File size exceeds 5MB limit'}, status=status.HTTP_400_BAD_REQUEST)
+
+                # Extract index by key: image_{index}
+                index = None
+                if key.startswith('image_'):
+                    try:
+                        index = int(key.split('_')[1])
+                    except (ValueError, IndexError):
+                        pass
+
+                if index is None or index >= len(contents):
+                    print(f"  -> Warning: Invalid index for {key}")
+                    continue
+
+                if not isinstance(contents[index], dict):
+                    contents[index] = {}
+
+                # If replacing an existing content's image, delete old one
+                content_id = contents[index].get('id')
+                if content_id:
+                    try:
+                        old_content = instance.contents.get(id=content_id)
+                        old_url = getattr(old_content, 'output_type_image_url', '') or ''
+                        if old_url:
+                            old_path = extract_storage_path_from_url(old_url)
+                            if old_path:
+                                try:
+                                    default_storage.delete(old_path)
+                                    print(f"  -> ✓ Deleted old image: {old_path}")
+                                except Exception as e:
+                                    print(f"  -> Warning: Failed to delete old image: {e}")
+                    except Exception:
+                        # If not found or other error, skip deletion
+                        pass
+
+                # Upload new image
+                use_supabase = settings.USE_SUPABASE_STORAGE
+                try:
+                    if use_supabase:
+                        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                        unique_id = str(uuid.uuid4())[:8]
+                        extension = image_file.name.split('.')[-1].lower()
+                        filename = f"posts/{timestamp}_{unique_id}.{extension}"
+
+                        saved_name = default_storage.save(filename, image_file)
+                        file_url = default_storage.url(saved_name)
+
+                        contents[index]['image_url'] = file_url
+                        print(f"  -> ✓ Uploaded to Supabase: {file_url}")
+                    else:
+                        contents[index]['image_file'] = image_file
+                        print(f"  -> ✓ Assigned file for Django storage")
+                except Exception as e:
+                    print(f"  -> ✗ Upload failed: {str(e)}")
+                    return Response({'error': f'Failed to upload image: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            data['contents'] = contents
+
+        print("Processed data keys:", list(data.keys()))
+        print("=" * 80)
+
+        serializer = self.get_serializer(instance, data=data, partial=True)
+        if not serializer.is_valid():
+            print("Validation errors:", serializer.errors)
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        self.perform_update(serializer)
+        return Response(serializer.data)
+
+
+def extract_storage_path_from_url(image_url: str):
+    """
+    Extract storage path from Supabase public URL.
+    Example: https://.../storage/v1/object/public/images/posts/abc.jpg -> posts/abc.jpg
+    """
+    if not image_url:
+        return None
+    try:
+        parts = image_url.split('/storage/v1/object/public/')
+        if len(parts) < 2:
+            return None
+        path_with_bucket = parts[1]
+        sub_parts = path_with_bucket.split('/', 1)
+        if len(sub_parts) < 2:
+            return None
+        return sub_parts[1]
+    except Exception:
+        return None
 
 
 class DeletePostView(APIView):

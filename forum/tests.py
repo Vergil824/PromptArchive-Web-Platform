@@ -4,7 +4,6 @@ from rest_framework import status
 from unittest.mock import patch
 from .models import Account, Email
 
-
 class RegistrationTests(APITestCase):
     def test_register_success(self):
         url = reverse("auth-register")

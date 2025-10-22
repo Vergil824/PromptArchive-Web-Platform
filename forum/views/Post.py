@@ -1,4 +1,7 @@
 from django.shortcuts import render
+from rest_framework import status, permissions
+
+from ..permissions import can_perform
 
 # Create your views here.
 from rest_framework import generics, permissions
@@ -33,6 +36,9 @@ class PostListCreate(generics.ListCreateAPIView):
             print("POST data received:", request.data)
             print("Serializer errors:", serializer.errors)
             return Response(serializer.errors, status=400)
+        
+        if not request.user.has_perm("forum.mk_post"):
+            return Response({"detail": "User has no permission to perform this action"}, status = status.HTTP_401_UNAUTHORIZED)
         
         self.perform_create(serializer)
         headers = self.get_success_headers(serializer.data)

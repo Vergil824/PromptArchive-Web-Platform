@@ -270,11 +270,6 @@ MEDIA_ROOT = BASE_DIR / "media"
 # Use Supabase Storage for file uploads when configured
 USE_SUPABASE_STORAGE = os.environ.get("USE_SUPABASE_STORAGE", "false").lower() in ("true", "1", "yes")
 
-print(f"DEBUG: USE_SUPABASE_STORAGE={USE_SUPABASE_STORAGE}")
-print(f"DEBUG: SUPABASE_URL={'***' if SUPABASE_URL else 'None'}") # 打印部分或不打印以免泄露密钥
-print(f"DEBUG: SUPABASE_SERVICE_KEY={'***' if SUPABASE_SERVICE_KEY else 'None'}")
-print(f"DEBUG: Condition: {USE_SUPABASE_STORAGE} and {bool(SUPABASE_URL)} and {bool(SUPABASE_SERVICE_KEY)}")
-
 # ! Django 5+ uses STORAGES to configure default file storage (DEFAULT_FILE_STORAGE is deprecated)
 if USE_SUPABASE_STORAGE and SUPABASE_URL and SUPABASE_SERVICE_KEY:
     SUPABASE_STORAGE_BUCKET_NAME = os.environ.get("SUPABASE_STORAGE_BUCKET_NAME", "images")

@@ -1,9 +1,9 @@
 // frontend/src/components/ui/vote-buttons.tsx
-import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { ArrowBigUp, ArrowBigDown } from 'lucide-react'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { ArrowBigDown, ArrowBigUp } from 'lucide-react'
+import { useState } from 'react'
 
 type Vote = -1 | 0 | 1
 
@@ -13,6 +13,7 @@ type Props = {
   initialUserVote?: Vote
   className?: string
   onChange?: (v: { score: number; userVote: Vote }) => void
+  disabled?: boolean
 }
 
 export function VoteButtons({
@@ -21,6 +22,7 @@ export function VoteButtons({
   initialUserVote = 0,
   className,
   onChange,
+  disabled = false,
 }: Props) {
   const [score, setScore] = useState(initialScore)
   const [userVote, setUserVote] = useState<Vote>(initialUserVote)
@@ -41,7 +43,7 @@ export function VoteButtons({
   const handleUp = async (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    if (loading) return
+    if (loading || disabled) return
     const prevVote = userVote
     const prevScore = score
     const nextVote: Vote = prevVote === 1 ? 0 : 1
@@ -66,7 +68,7 @@ export function VoteButtons({
   const handleDown = async (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    if (loading) return
+    if (loading || disabled) return
     const prevVote = userVote
     const prevScore = score
     const nextVote: Vote = prevVote === -1 ? 0 : -1
@@ -104,7 +106,7 @@ export function VoteButtons({
         )}
         aria-label="Upvote"
         onClick={handleUp}
-        disabled={loading}
+        disabled={loading || disabled}
       >
         <ArrowBigUp
           className={cn('w-5 h-5', userVote === 1 && 'fill-current')}
@@ -122,7 +124,7 @@ export function VoteButtons({
         )}
         aria-label="Downvote"
         onClick={handleDown}
-        disabled={loading}
+        disabled={loading || disabled}
       >
         <ArrowBigDown
           className={cn('w-5 h-5', userVote === -1 && 'fill-current')}

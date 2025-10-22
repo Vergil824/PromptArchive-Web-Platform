@@ -42,6 +42,26 @@ class RegisterView(APIView):
             )
 
         account = serializer.save()
+        
+        # Grant basic commenting permissions to new users
+        from django.contrib.auth.models import Permission
+        try:
+            comment_self_perm = Permission.objects.get(codename="mk_comment_self")
+            comment_other_perm = Permission.objects.get(codename="mk_comment_other")
+            like_other_perm = Permission.objects.get(codename="mk_like_other")
+            dislike_other_perm = Permission.objects.get(codename="mk_dislike_other")
+            mk_post_perm = Permission.objects.get(codename="mk_post")
+            rm_post_self_perm = Permission.objects.get(codename="rm_post_self")
+            rm_comment_self_perm = Permission.objects.get(codename="rm_comment_self_auth")
+            
+            account.user_permissions.add(
+                comment_self_perm, comment_other_perm, 
+                like_other_perm, dislike_other_perm,
+                mk_post_perm, rm_post_self_perm, rm_comment_self_perm
+            )
+        except Permission.DoesNotExist:
+            logger.warning("Some permissions not found - user may have limited functionality")
+        
         refresh = RefreshToken.for_user(account)
         
         # Create response with access token and username

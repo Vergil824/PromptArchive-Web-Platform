@@ -12,7 +12,7 @@ from .views.User import (
 from .views.Posts import (
     CreatePostView,
     PostListItemsView,
-    PostDetailView,
+    PostDetailUpdateView,
     DeletePostView,
     CommentCreateView,
     CommentDeleteView,
@@ -38,7 +38,7 @@ urlpatterns = [
     # === POST MANAGEMENT & CONTENT ===
     path("post/", CreatePostView.as_view(), name="post-create"),
     path("posts/", PostListItemsView.as_view(), name="post-list-items"),
-    path("post/<int:pk>/", PostDetailView.as_view(), name="post-detail"),
+    path("post/<int:pk>/", PostDetailUpdateView.as_view(), name="post-detail"),
     path("post/<int:post_id>/delete/", DeletePostView.as_view(), name="post-delete"),
     path("tags/", PublicTagList.as_view(), name="tag-list"),
     path("ai-models/", AIModelListView.as_view(), name="ai-model-list"),

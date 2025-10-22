@@ -18,7 +18,7 @@ class PermissionsTests(APITestCase):
             Logs the user in given the username and password and returns the access and refresh tokens as a tuple in that order
             to include in the header
         '''
-        url = reverse("auth-login")
+        url = reverse("auth-session")
         response = self.client.post(url, {
             "username": uname,
             "password": pword,
@@ -33,8 +33,8 @@ class PermissionsTests(APITestCase):
         '''
             Logs the user out as identified using the access token and refresh token.
         '''
-        url = reverse("auth-logout")
-        response = self.client.post(url, {
+        url = reverse("auth-session")
+        response = self.client.delete(url, {
             "refresh": access_tokens[1]
         }, format = "json", HTTP_AUTHORIZATION = f"Bearer {access_tokens[0]}")
         
@@ -69,6 +69,7 @@ class PermissionsTests(APITestCase):
             "tokens_used": 0,
             "cost": 0,
             "latency_ms": 0,
+            "contents":[],
         }
         
         post2 = {
@@ -80,10 +81,11 @@ class PermissionsTests(APITestCase):
             "tokens_used": 0,
             "cost": 0,
             "latency_ms": 0,
+            "contents":[],
         }
         
         tokens = self._login("admin", "StrongPassw0rd!")
-        url = reverse("post-list-create")
+        url = reverse("post-create")
 
         response = self.client.post(url, post1, format = "json", HTTP_AUTHORIZATION = f"Bearer {tokens[0]}")
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, msg = f"Detail: {response.content.decode()}")
@@ -102,7 +104,7 @@ class PermissionsTests(APITestCase):
         # Login using the API rather than via django so we also get the auth
         tokens = self._login("admin", "StrongPassw0rd!")
         
-        url = reverse("post-list-create")
+        url = reverse("post-create")
         post_data = {
             "type": 'sample',
             "title": "samplepost",
@@ -112,6 +114,7 @@ class PermissionsTests(APITestCase):
             "tokens_used": 0,
             "cost": 0,
             "latency_ms": 0,
+            "contents":[],
         }
         response = self.client.post(url, post_data, format = "json", HTTP_AUTHORIZATION = f"Bearer {tokens[0]}")
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, msg = f"Detail: {response.content.decode()}")

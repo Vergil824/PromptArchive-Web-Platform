@@ -2,11 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import PostCard from '../components/PostCard';
 import type { PostListItem } from '../lib/types';
-import { Link, useNavigate } from 'react-router-dom';
-import { Input } from '@/components/ui/input';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Search, ChevronDown, Plus, User, LogOut, ArrowUp } from 'lucide-react';
-import { getUsername, clearTokens, getRefreshToken } from '../lib/auth';
+import { ChevronDown, Plus, ArrowUp } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,12 +13,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useMemo, useState, useEffect } from 'react';
+import Header from '../components/Header';
 
-// MOCK DATA
-import { mockPosts } from '../lib/mockPost';
 
 export default function Home() {
-  const navigate = useNavigate();
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'most_votes' | 'most_downvotes'>('newest');
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [selectedDomain, setSelectedDomain] = useState<string | null>(null);
@@ -49,21 +45,6 @@ export default function Home() {
       return res.data?.results ?? res.data ?? [];
     },
   });
-
-  // Handle logout
-  const handleLogout = async () => {
-    try {
-      const refresh = getRefreshToken();
-      // Call backend to blacklist tokens (access via Authorization header, refresh in body)
-      await api.post('/auth/logout', { refresh });
-    } catch (error) {
-      // Ignore errors to ensure UX proceeds
-      console.error(error);
-    } finally {
-      clearTokens();
-      navigate('/login');
-    }
-  };
 
   // Get unique models and domains from posts
   const { models, domains } = useMemo(() => {
@@ -125,57 +106,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-white border-b border-border">
-        <div className="max-w-[1504px] mx-auto px-6 py-4 flex items-center justify-between">
-          {/* Logo */}
-          <Link to="/" className="text-2xl font-bold text-neutral-950">
-            PromptArchive
-          </Link>
-
-          {/* Search Bar */}
-          <div className="relative w-[672px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Search prompts, authors, or models..."
-              className="w-full bg-input border-0 rounded-lg h-9 pl-10 pr-3 text-sm placeholder:text-muted-foreground"
-            />
-          </div>
-
-          {/* User Profile Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                className="h-9 px-4 rounded-lg hover:bg-secondary"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center">
-                    <span className="text-sm font-medium text-neutral-950">
-                      {getUsername()?.charAt(0).toUpperCase() || 'U'}
-                    </span>
-                  </div>
-                  <span className="text-sm font-medium text-neutral-950">
-                    {getUsername() || 'User'}
-                  </span>
-                </div>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem asChild>
-                <Link to="/profile" className="flex items-center cursor-pointer">
-                  <User className="w-4 h-4 mr-2" />
-                  <span>Profile</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
-                <LogOut className="w-4 h-4 mr-2" />
-                <span>Logout</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </header>
+      <Header sticky withSearch withUserMenu />
 
       {/* Main Content */}
       <main className="max-w-[1504px] mx-auto px-6 py-6">
@@ -302,13 +233,6 @@ export default function Home() {
             </DropdownMenu>
           </div>
         </div>
-
-        {/* Posts List */}
-        <div className="space-y-4">
-            {mockPosts.map((postItem) => (
-              <PostCard key={postItem.id} post={postItem} />
-            ))}
-          </div>
 
         {isLoading ? (
           <div className="text-center py-12 text-muted-foreground">Loading posts...</div>

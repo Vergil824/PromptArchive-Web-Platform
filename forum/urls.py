@@ -1,49 +1,57 @@
-# from django.urls import path
-# <<<<<<< HEAD
-# from forum.views import LoginView, RegisterView, PostListCreate, PostDetail
-# =======
-# from forum.views import *
-# >>>>>>> main
-
-# urlpatterns = [
-#     path("posts/", PostListCreate.as_view(), name="post-list-create"),
-#     path("posts/<int:pk>/", PostDetail.as_view(), name="post-detail"),
-    
-#     #path("comments/", views.CommentListCreate.as_view(), name="comment-list-create"),
-#     #path("tags/", views.TagListCreate.as_view(), name="tag-list-create"),
-#     #path("votes/", views.VoteListCreate.as_view(), name="vote-list-create"),
-    
-#     path("auth/register", RegisterView.as_view(), name="auth-register"),
-#     path("auth/login", LoginView.as_view(), name="auth-login"),
-#     path("auth/logout", LogoutView.as_view(), name="auth-logout"),
-
-#     # Voting
-#     path("post/<int:post_id>/vote/like", LikePostView.as_view(), name="post-like"),
-#     path("post/<int:post_id>/vote/dislike", DislikePostView.as_view(), name="post-dislike"),
-# ]
-
 from django.urls import path
-from forum.views import (
-    LoginView,
+
+# User authentication and profile views
+from .views.User import (
+    SessionView,
     RegisterView,
-    LogoutView,
-    PostListCreate,
-    PostDetail,
+    UserProfileView,
+    RefreshTokenView,
+)
+
+# Post management and interaction views  
+from .views.Posts import (
+    CreatePostView,
+    PostListItemsView,
+    PostDetailView,
+    DeletePostView,
+    CommentCreateView,
+    CommentDeleteView,
+    PublicTagList,
+    AIModelListView,
     LikePostView,
     DislikePostView,
 )
 
+# Image upload utilities
+from .views.ImageUpload import (
+    test_image_upload, 
+    test_image_delete,
+)
+
 urlpatterns = [
-    # Posts
-    path("posts/", PostListCreate.as_view(), name="post-list-create"),
-    path("posts/<int:pk>/", PostDetail.as_view(), name="post-detail"),
+    # === USER AUTHENTICATION & PROFILE ===
+    path("user/", RegisterView.as_view(), name="auth-register"),
+    path("auth/session", SessionView.as_view(), name="auth-session"), # POST login / DELETE logout
+    path("auth/session/refresh", RefreshTokenView.as_view(), name="auth-session-refresh"),
+    path("user/profile", UserProfileView.as_view(), name="user-profile"),
 
-    # Authentication
-    path("auth/register", RegisterView.as_view(), name="auth-register"),
-    path("auth/login", LoginView.as_view(), name="auth-login"),
-    path("auth/logout", LogoutView.as_view(), name="auth-logout"),
+    # === POST MANAGEMENT & CONTENT ===
+    path("post/", CreatePostView.as_view(), name="post-create"),
+    path("posts/", PostListItemsView.as_view(), name="post-list-items"),
+    path("post/<int:pk>/", PostDetailView.as_view(), name="post-detail"),
+    path("post/<int:post_id>/delete/", DeletePostView.as_view(), name="post-delete"),
+    path("tags/", PublicTagList.as_view(), name="tag-list"),
+    path("ai-models/", AIModelListView.as_view(), name="ai-model-list"),
+    
+    # Post voting/interaction
+    path("post/<int:post_id>/upvote", LikePostView.as_view(), name="post-like"),
+    path("post/<int:post_id>/downvote", DislikePostView.as_view(), name="post-dislike"),
+    
+    # Comment management
+    path("post/<int:post_id>/comments/", CommentCreateView.as_view(), name="comment-create"),
+    path("comment/<int:comment_id>/delete/", CommentDeleteView.as_view(), name="comment-delete"),
 
-    # Voting
-    path("post/<int:post_id>/vote/like", LikePostView.as_view(), name="post-like"),
-    path("post/<int:post_id>/vote/dislike", DislikePostView.as_view(), name="post-dislike"),
+    # === IMAGE UPLOAD UTILITIES ===
+    path("test-upload/", test_image_upload, name="test-image-upload"),
+    path("test-upload/<str:filename>/", test_image_delete, name="test-image-delete"),
 ]

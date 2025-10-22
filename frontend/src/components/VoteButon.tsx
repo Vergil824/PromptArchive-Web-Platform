@@ -1,9 +1,9 @@
 // frontend/src/components/ui/vote-buttons.tsx
-import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { ArrowBigUp, ArrowBigDown } from 'lucide-react'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { ArrowBigDown, ArrowBigUp } from 'lucide-react'
+import { useState } from 'react'
 
 type Vote = -1 | 0 | 1
 
@@ -13,6 +13,7 @@ type Props = {
   initialUserVote?: Vote
   className?: string
   onChange?: (v: { score: number; userVote: Vote }) => void
+  disabled?: boolean
 }
 
 export function VoteButtons({
@@ -21,6 +22,7 @@ export function VoteButtons({
   initialUserVote = 0,
   className,
   onChange,
+  disabled = false,
 }: Props) {
   const [score, setScore] = useState(initialScore)
   const [userVote, setUserVote] = useState<Vote>(initialUserVote)
@@ -41,7 +43,7 @@ export function VoteButtons({
   const handleUp = async (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    if (loading) return
+    if (loading || disabled) return
     const prevVote = userVote
     const prevScore = score
     const nextVote: Vote = prevVote === 1 ? 0 : 1
@@ -49,9 +51,9 @@ export function VoteButtons({
     setLoading(true)
     try {
       if (nextVote === 1) {
-        await api.post(`/post/${postId}/vote/like`)
+        await api.post(`/post/${postId}/upvote`)
       } else {
-        await api.delete(`/post/${postId}/vote/like`)
+        await api.delete(`/post/${postId}/upvote`)
       }
     } catch (err: any) {
       if (err?.response?.status === 401) {
@@ -66,7 +68,7 @@ export function VoteButtons({
   const handleDown = async (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    if (loading) return
+    if (loading || disabled) return
     const prevVote = userVote
     const prevScore = score
     const nextVote: Vote = prevVote === -1 ? 0 : -1
@@ -74,9 +76,9 @@ export function VoteButtons({
     setLoading(true)
     try {
       if (nextVote === -1) {
-        await api.post(`/post/${postId}/vote/dislike`)
+        await api.post(`/post/${postId}/downvote`)
       } else {
-        await api.delete(`/post/${postId}/vote/dislike`)
+        await api.delete(`/post/${postId}/downvote`)
       }
     } catch (err: any) {
       if (err?.response?.status === 401) {
@@ -100,13 +102,17 @@ export function VoteButtons({
         size="icon"
         className={cn(
           'w-7 h-5 rounded-full hover:bg-secondary transition-all duration-200 ease-in-out hover:scale-125',
-          userVote === 1 && 'bg-black dark:bg-black text-white'
+          userVote === 1 && 'text-neutral-950'
         )}
         aria-label="Upvote"
         onClick={handleUp}
-        disabled={loading}
+        disabled={loading || disabled}
       >
-        <ArrowBigUp className="w-5 h-5" />
+        <ArrowBigUp
+          className={cn('w-5 h-5', userVote === 1 && 'fill-current')}
+          fill={userVote === 1 ? 'currentColor' : 'none'}
+          stroke={userVote === 1 ? 'currentColor' : 'currentColor'}
+        />
       </Button>
       <span className="text-sm font-medium text-neutral-950">{score}</span>
       <Button
@@ -114,13 +120,17 @@ export function VoteButtons({
         size="icon"
         className={cn(
           'w-7 h-5 rounded-full hover:bg-secondary transition-all duration-200 ease-in-out hover:scale-125',
-          userVote === -1 && 'bg-black dark:bg-black text-white'
+          userVote === -1 && 'text-neutral-950'
         )}
         aria-label="Downvote"
         onClick={handleDown}
-        disabled={loading}
+        disabled={loading || disabled}
       >
-        <ArrowBigDown className="w-5 h-5" />
+        <ArrowBigDown
+          className={cn('w-5 h-5', userVote === -1 && 'fill-current')}
+          fill={userVote === -1 ? 'currentColor' : 'none'}
+          stroke={userVote === -1 ? 'currentColor' : 'currentColor'}
+        />
       </Button>
     </div>
   )

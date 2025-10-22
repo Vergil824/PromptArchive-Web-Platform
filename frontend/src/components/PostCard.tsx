@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import type { PostListItem } from '../lib/types';
-import { ArrowBigUp, ArrowBigDown, MessageCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import type { Vote } from '../lib/types';
+import { MessageCircle, ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -64,7 +65,7 @@ export default function PostCard({ post }: PostCardProps) {
 
   return (
     <Link to={`/posts/${post.id}`} className="block">
-      <Card className="rounded-[14px] border border-border">
+      <Card className="rounded-[14px] border border-border transition-all duration-200 ease-in-out hover:scale-[1.01]">
         <CardContent className="p-6 flex flex-col gap-4 relative">
       {/* Top: Main Content */}
       <div className="flex-1 min-w-0">
@@ -73,6 +74,9 @@ export default function PostCard({ post }: PostCardProps) {
             className="inline-flex items-center gap-2 text-2xl font-semibold text-neutral-950 mb-4 line-clamp-1"
         >
           {post.title}
+          {post.verified ? (
+            <ShieldCheck className="w-5 h-5 text-emerald-500" aria-label="verified" />
+          ) : null}
         </span>
 
         {/* Description */}
@@ -174,7 +178,7 @@ export default function PostCard({ post }: PostCardProps) {
       <div className="flex items-center gap-2 flex-wrap">
         {/* Voting chip styled like a tag and aligned with tags row */}
         <div className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-2 text-sm">
-            <VoteButtons postId={post.id} initialScore={score} />
+            <VoteButtons postId={post.id} initialScore={score} initialUserVote={post.user_vote as Vote} />
         </div>
 
         <div className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-2 text-sm">

@@ -30,9 +30,9 @@ export default function Login() {
 
     try {
       // Send POST request to the backend login API
-      const res = await api.post('/auth/login', { username, password });
+      const res = await api.post('/auth/session', { username, password });
       // If login is successful, store JWT tokens and username
-      setTokens({ access: res.data?.access, refresh: res.data?.refresh, username: res.data?.username });
+      setTokens({ access: res.data?.access, username: res.data?.username, display_name: res.data?.display_name });
       navigate('/'); // Navigate to the home page
     } catch (err: unknown) {
       // Error handling

@@ -41,9 +41,9 @@ export default function Register() {
 
     try {
       // Send POST request to the backend registration API
-      const res = await api.post('/auth/register', { username, password, email });
+      const res = await api.post('/user/', { username, password, email });
       // If registration is successful, store JWT tokens and username if available
-      if (res.data?.access) setTokens({ access: res.data.access, refresh: res.data.refresh, username: res.data?.username });
+      if (res.data?.access) setTokens({ access: res.data.access, username: res.data?.username});
       navigate('/'); // Navigate to the home page
     } catch (err: unknown) {
       // Error handling

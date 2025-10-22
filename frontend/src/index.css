@@ -64,8 +64,8 @@ body {
   --radius: 0.5rem; /* 8px - matches Figma design rounded corners */
 }
 
+/*
 .dark {
-  /* Dark mode can be customized later if needed */
   --color-background: oklch(0.12 0.01 280);
   --color-foreground: oklch(0.98 0 0);
   --color-card: oklch(0.15 0.01 280);
@@ -73,11 +73,23 @@ body {
   --color-muted: oklch(0.2 0.01 280);
   --color-muted-foreground: oklch(0.65 0.01 280);
   --color-border: oklch(1 0 0 / 15%);
-}
+}*/
+
 
 @layer base {
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
+}
+
+/* Hide native dropdown arrow for datalist inputs to avoid double arrows */
+input.combobox-input::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+input.combobox-input::-webkit-list-button {
+  display: none !important;
+}
+input.combobox-input::-ms-expand {
+  display: none !important;
 }

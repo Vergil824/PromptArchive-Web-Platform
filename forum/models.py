@@ -112,3 +112,19 @@ class Email(models.Model):
     def __str__(self):
         return self.email
 
+
+# ---- AI Model(This is just the backup api for the OpenRouter API) ----
+class AI_Model_Name(models.Model):
+    """Simple catalog for AI model names by company."""
+    company = models.CharField(max_length=100, blank=True)
+    model = models.CharField(max_length=200, unique=True)
+
+    class Meta:
+        verbose_name = "AI Model Name"
+        verbose_name_plural = "AI Model Names"
+        ordering = ["company", "model"]
+
+    def __str__(self) -> str:
+        prefix = f"{self.company}: " if self.company else ""
+        return f"{prefix}{self.model}"
+

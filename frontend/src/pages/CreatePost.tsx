@@ -1,10 +1,11 @@
 import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useNavigate, Link } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Plus, ArrowLeft, Trash2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Plus, ArrowLeft, Trash2, Upload, X } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -12,18 +13,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
 import Header from '../components/Header';
 import { AutoResizeTextarea } from '@/components/ui/auto-resize-textarea';
 
 interface Output {
-  type: string;
-  text_body: string;
+  type: 'text' | 'image'; // Specify union types
+  text_body?: string; // Optional for image type
   model_name: string;
-  model_version: string;
   tokens_used: number;
   cost: number;
   latency_ms: number;
-  image_file?: File | null;
+  share_link?: string; // Corresponds to model's share_link
+  // For frontend use only, not sent directly as JSON
+  image_file?: File | null; 
+  image_url?: string;
 }
 
 export default function CreatePost() {
@@ -38,28 +42,34 @@ export default function CreatePost() {
       type: 'text',
       text_body: '',
       model_name: '',
-      model_version: '',
       tokens_used: 0,
       cost: 0,
       latency_ms: 0,
+      share_link: '',
       image_file: null,
+      image_url: '',
     },
   ]);
   
   const [domainTags, setDomainTags] = useState<string[]>([]);
+  const [allTags, setAllTags] = useState<string[]>([]);
+  const [outputsType, setOutputsType] = useState<'text' | 'image'>('text');
+  const [aiModels, setAiModels] = useState<ComboboxOption[]>([]);
+  const [modelsLoading, setModelsLoading] = useState(false);
 
   const addOutput = () => {
     setOutputs([
       ...outputs,
       {
-        type: 'text',
+        type: outputsType,
         text_body: '',
         model_name: '',
-        model_version: '',
         tokens_used: 0,
         cost: 0,
         latency_ms: 0,
+        share_link: '',
         image_file: null,
+        image_url: '',
       },
     ]);
   };
@@ -76,25 +86,196 @@ export default function CreatePost() {
     setOutputs(updated);
   };
 
+  // Enforce all outputs share the same type
+  const applyOutputsType = (newType: 'text' | 'image') => {
+    setOutputsType(newType);
+    setOutputs((prev) =>
+      prev.map((o) => ({
+        ...o,
+        type: newType,
+        text_body: newType === 'text' ? (o.text_body || '') : '',
+        image_file: newType === 'image' ? (o.image_file ?? null) : null,
+      }))
+    );
+  };
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    
     try {
-      await api.post('/posts/', {
-        title,
-        prompt_text: prompt,
-        contents: outputs,
-        tags: domainTags, 
-      });
+      // Frontend validation: ensure image_url and image_file are mutually exclusive for image outputs
+      for (const [index, output] of outputs.entries()) {
+        if (output.type === 'image') {
+          const hasFile = !!output.image_file;
+          const hasUrl = !!output.image_url;
+          
+          if (hasFile && hasUrl) {
+            setError(`Output ${index + 1}: Please provide either an image file or an image URL, but not both.`);
+            setLoading(false);
+            return; // Stop submission
+          }
+          if (!hasFile && !hasUrl) {
+            setError(`Output ${index + 1}: Please provide either an image file or an image URL.`);
+            setLoading(false);
+            return; // Stop submission
+          }
+        }
+      }
+
+      // Check if any output has an image file
+      const hasImageFiles = outputs.some(output => output.image_file);
+      
+      if (hasImageFiles) {
+        // Use FormData for multipart/form-data upload
+        const formData = new FormData();
+        
+        // Add basic fields
+        formData.append('title', title);
+        formData.append('prompt_text', prompt);
+        
+        // Prepare contents without file objects (will be added separately)
+        const contentsForApi = outputs.map((output) => {
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          const { image_file, share_link, image_url, text_body, ...rest } = output;
+          return {
+            ...rest,
+            // Map link to share_link if provided
+            ...(share_link ? { share_link: share_link } : {}),
+            ...(image_url ? { output_type_image_url: image_url } : {}),
+            ...(text_body ? { text_body: text_body } : {}), // Include text_body only if present
+          };
+        });
+        
+        // Add contents as JSON string
+        formData.append('contents', JSON.stringify(contentsForApi));
+        
+        // Add tags as JSON string only if there are tags
+        // Backend treats empty tags as optional
+        if (domainTags && domainTags.length > 0) {
+          formData.append('tags', JSON.stringify(domainTags));
+        }
+        
+        // Add image files with index-based naming: image_0, image_1, etc.
+        outputs.forEach((output, index) => {
+          if (output.image_file) {
+            formData.append(`image_${index}`, output.image_file);
+          }
+        });
+        
+        // Send FormData
+        await api.post('/post/', formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        });
+      } else {
+        // No files, use regular JSON request
+        const payload: {
+          title: string;
+          prompt_text: string;
+          contents: Array<Omit<Output, 'image_file' | 'share_link' | 'image_url' | 'text_body'> & { share_link?: string; output_type_image_url?: string; text_body?: string }>;
+          tags?: string[];
+        } = {
+          title,
+          prompt_text: prompt,
+          contents: outputs.map((output) => {
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            const { image_file, share_link, image_url, text_body, ...rest } = output;
+            return {
+              ...rest,
+              // Map link to share_link if provided
+              ...(share_link ? { share_link: share_link } : {}),
+              ...(image_url ? { output_type_image_url: image_url } : {}),
+              ...(text_body ? { text_body: text_body } : {}), // Include text_body only if present
+            };
+          }),
+        };
+        
+        // Only include tags if there are any
+        if (domainTags && domainTags.length > 0) {
+          payload.tags = domainTags;
+        }
+        
+        await api.post('/post/', payload);
+      }
+      
       navigate('/');
     } catch (err) {
-      const error = err as { response?: { data?: { error?: { message?: string } } } };
-      setError(error?.response?.data?.error?.message || 'Failed to create post');
+      console.error('Post creation error:', err);
+      const error = err as { 
+        response?: { 
+          data?: { 
+            error?: string | { message?: string };
+            [key: string]: unknown;
+          } 
+        } 
+      };
+      
+      // Extract error message from various possible response formats
+      let errorMessage = 'Failed to create post';
+      if (error?.response?.data) {
+        const data = error.response.data;
+        if (typeof data.error === 'string') {
+          errorMessage = data.error;
+        } else if (typeof data.error === 'object' && data.error?.message) {
+          errorMessage = data.error.message;
+        } else if (typeof data === 'string') {
+          errorMessage = data;
+        } else {
+          // Try to extract first error message from validation errors
+          const firstError = Object.values(data).find(v => typeof v === 'string' || Array.isArray(v));
+          if (Array.isArray(firstError)) {
+            errorMessage = firstError[0];
+          } else if (typeof firstError === 'string') {
+            errorMessage = firstError;
+          }
+        }
+      }
+      
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
   }
+
+  // Fetch tags and AI models
+  useEffect(() => {
+    // Fetch tags
+    (async () => {
+      try {
+        const res = await api.get('/tags/');
+        const items = (Array.isArray(res.data) ? res.data : []) as Array<{ name?: string }>;
+        const names: string[] = items.map((t) => t.name || '').filter((s): s is string => !!s);
+        setAllTags(names);
+      } catch {
+        // silently ignore
+      }
+    })();
+
+    // Fetch AI models
+    (async () => {
+      setModelsLoading(true);
+      try {
+        const res = await api.get('/ai-models/');
+        const items = (Array.isArray(res.data) ? res.data : []) as Array<{ name?: string }>;
+        const models: ComboboxOption[] = items
+          .filter((m) => m.name)
+          .map((m) => ({
+            value: m.name!,
+            label: m.name!,
+          }));
+        setAiModels(models);
+      } catch (err) {
+        console.error('Failed to fetch AI models:', err);
+        // Fallback to empty list, user can still type model name
+        setAiModels([]);
+      } finally {
+        setModelsLoading(false);
+      }
+    })();
+  }, []);
 
   return (
     <div className="min-h-screen bg-white flex flex-col">
@@ -186,8 +367,8 @@ export default function CreatePost() {
                       <div>
                         <label className="block text-sm font-medium mb-2 text-neutral-950">Type</label>
                         <Select
-                          value={output.type}
-                          onValueChange={(value) => updateOutput(index, 'type', value)}
+                          value={outputsType}
+                          onValueChange={(value) => applyOutputsType(value as 'text' | 'image')}
                         >
                           <SelectTrigger className="h-9">
                             <SelectValue placeholder="Select type" />
@@ -195,28 +376,21 @@ export default function CreatePost() {
                           <SelectContent>
                             <SelectItem value="text">Text</SelectItem>
                             <SelectItem value="image">Image</SelectItem>
-                            <SelectItem value="link">Link</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
 
                       <div>
                         <label className="block text-sm font-medium mb-2 text-neutral-950">Model</label>
-                        <Select
+                        <Combobox
+                          options={aiModels}
                           value={output.model_name}
-                          onValueChange={(value) => updateOutput(index, 'model_name', value)}
-                        >
-                          <SelectTrigger className="h-9">
-                            <SelectValue placeholder="Select model" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="gpt-4">GPT-4</SelectItem>
-                            <SelectItem value="gpt-3.5-turbo">GPT-3.5 Turbo</SelectItem>
-                            <SelectItem value="claude-3-opus">Claude 3 Opus</SelectItem>
-                            <SelectItem value="claude-3-sonnet">Claude 3 Sonnet</SelectItem>
-                            <SelectItem value="gemini-pro">Gemini Pro</SelectItem>
-                          </SelectContent>
-                        </Select>
+                          onValueChange={(value: string) => updateOutput(index, 'model_name', value)}
+                          placeholder={modelsLoading ? "Loading models..." : "Select or search model..."}
+                          searchPlaceholder="Search models..."
+                          emptyText="No models found."
+                          disabled={modelsLoading}
+                        />
                       </div>
 
                     </div>
@@ -231,22 +405,18 @@ export default function CreatePost() {
                           placeholder="Paste the generated output here..."
                           rows={3}
                         />
-                      ) : output.type === 'link' ? (
-                        <Input
-                          value={output.text_body}
-                          onChange={(e) => updateOutput(index, 'text_body', e.target.value)}
-                          placeholder="Link to shared output (ChatGPT share link, etc.)"
-                          className="bg-[#f3f3f5] border-0 h-9 text-sm"
-                        />
                       ) : output.type === 'image' ? (
                         <div className="space-y-2">
                           <Input
                             value={output.text_body}
                             onChange={(e) => updateOutput(index, 'text_body', e.target.value)}
-                            placeholder="URL to image"
+                            placeholder="Image URL"
                             className="bg-[#f3f3f5] border-0 h-9 text-sm"
                           />
-                          <div className="flex items-center gap-3">
+                          <div className="relative h-5 flex items-center justify-center">
+                            <p className="text-sm text-[#717182]">or</p>
+                          </div>
+                          <div className="relative">
                             <input
                               id={`file-${index}`}
                               type="file"
@@ -254,6 +424,16 @@ export default function CreatePost() {
                               className="hidden"
                               onChange={(e) => {
                                 const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+                                if (file) {
+                                  const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
+                                  if (file.size > MAX_IMAGE_SIZE) {
+                                    setError(`Image size exceeds 5MB limit. Please choose a smaller image.`);
+                                    // Optionally clear the input field
+                                    e.target.value = ''; 
+                                    return;
+                                  }
+                                }
+                                setError(null); // Clear previous errors if valid
                                 const updated = [...outputs];
                                 updated[index].image_file = file;
                                 setOutputs(updated);
@@ -261,27 +441,32 @@ export default function CreatePost() {
                             />
                             <Button
                               type="button"
-                              className="bg-white hover:bg-gray-50 text-neutral-950 h-9 border border-[rgba(0,0,0,0.1)] rounded-lg"
+                              className="w-full bg-white hover:bg-gray-50 text-neutral-950 h-9 border border-[rgba(0,0,0,0.1)] rounded-lg flex items-center justify-center gap-2"
                               onClick={() => {
                                 const el = document.getElementById(`file-${index}`) as HTMLInputElement | null;
                                 el?.click();
                               }}
                             >
+                              <Upload className="w-4 h-4" />
                               Upload Image (max 5MB)
                             </Button>
-                            {output.image_file ? (
-                              <span className="text-sm text-neutral-700 truncate">{output.image_file.name}</span>
-                            ) : null}
+                            {output.image_file && (
+                              <span className="text-xs text-neutral-700 mt-1 block truncate">{output.image_file.name}</span>
+                            )}
                           </div>
                         </div>
-                      ) : (
-                        <Input
-                          value={output.text_body}
-                          onChange={(e) => updateOutput(index, 'text_body', e.target.value)}
-                          placeholder="URL to image"
-                          className="bg-[#f3f3f5] border-0 h-9 text-sm"
-                        />
-                      )}
+                      ) : null}
+                    </div>
+
+                    {/* Link field - optional for all types */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2 text-neutral-950">Link (Optional)</label>
+                      <Input
+                        value={output.share_link || ''}
+                        onChange={(e) => updateOutput(index, 'share_link', e.target.value)}
+                        placeholder="Link to shared output (ChatGPT share link, etc.)"
+                        className="bg-[#f3f3f5] border-0 h-9 text-sm"
+                      />
                     </div>
 
                     <div className="grid grid-cols-3 gap-4">
@@ -339,28 +524,56 @@ export default function CreatePost() {
 
             {/* Tags Box */}
             <div className="border border-[rgba(0,0,0,0.1)] rounded-[14px] p-6 bg-white">
-              <h3 className="text-base font-normal mb-6 text-neutral-950">Tags</h3>
+              <h3 className="text-base font-normal mb-6 text-neutral-950">Tags (Optional)</h3>
 
               <div className="space-y-4">
-                {/* Removed Model Tags Select */}
-
                 <div>
-                  <label className="sr-only">Domain Tags</label> {/* Visually hidden label */}
+                  <label className="block text-sm font-medium mb-2 text-neutral-950">Domain Tags</label>
                   <Select
-                    value={domainTags[0] || ''}
-                    onValueChange={(value) => setDomainTags([value])}
+                    value=""
+                    onValueChange={(value) => {
+                      if (value && !domainTags.includes(value)) {
+                        setDomainTags([...domainTags, value]);
+                      }
+                    }}
                   >
-                    <SelectTrigger className="h-9">
-                      <SelectValue placeholder="Add tag" /> {/* Changed placeholder */}
+                    <SelectTrigger className="h-9 placeholder:text-[#717182]">
+                      <SelectValue placeholder="Add domain tag" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="coding">Coding</SelectItem>
-                      <SelectItem value="writing">Writing</SelectItem>
-                      <SelectItem value="analysis">Analysis</SelectItem>
-                      <SelectItem value="creative">Creative</SelectItem>
-                      <SelectItem value="research">Research</SelectItem>
+                      {allTags.map((tag) => (
+                        <SelectItem 
+                          key={tag} 
+                          value={tag}
+                          disabled={domainTags.includes(tag)}
+                        >
+                          {tag}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
+                  
+                  {/* Selected Tags as Badges */}
+                  {domainTags.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-4">
+                      {domainTags.map((tag) => (
+                        <Badge
+                          key={tag}
+                          variant="secondary"
+                          className="bg-secondary text-neutral-950 border-0 text-sm font-medium rounded-full px-3 py-1 flex items-center gap-1.5"
+                        >
+                          {tag}
+                          <button
+                            type="button"
+                            onClick={() => setDomainTags(domainTags.filter((t) => t !== tag))}
+                            className="ml-1 hover:bg-neutral-950/10 rounded-full p-0.25 "
+                          >
+                            <X className="w-3 h-3 cursor-pointer" />
+                          </button>
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

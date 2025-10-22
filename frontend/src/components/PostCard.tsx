@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import type { PostListItem } from '../lib/types';
 import type { Vote } from '../lib/types';
-import { MessageCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { MessageCircle, ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -74,6 +74,9 @@ export default function PostCard({ post }: PostCardProps) {
             className="inline-flex items-center gap-2 text-2xl font-semibold text-neutral-950 mb-4 line-clamp-1"
         >
           {post.title}
+          {post.verified ? (
+            <ShieldCheck className="w-5 h-5 text-emerald-500" aria-label="verified" />
+          ) : null}
         </span>
 
         {/* Description */}

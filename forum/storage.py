@@ -19,7 +19,8 @@ class SupabaseStorage(Storage):
     """
     
     def __init__(self, bucket_name="images"):
-        self.bucket_name = bucket_name
+        # Allow passing via STORAGES.OPTIONS or fallback to settings
+        self.bucket_name = getattr(settings, "SUPABASE_STORAGE_BUCKET_NAME", bucket_name)
         self.supabase: Client = create_client(
             settings.SUPABASE_URL,
             settings.SUPABASE_SERVICE_KEY  # Use service key for server-side operations
@@ -112,9 +113,18 @@ class SupabaseStorage(Storage):
         Get public URL for file in Supabase Storage
         """
         try:
-            # Get public URL
-            response = self.supabase.storage.from_(self.bucket_name).get_public_url(name)
-            return response
+            # Get public URL (supabase-py returns dict-like)
+            result = self.supabase.storage.from_(self.bucket_name).get_public_url(name)
+            if isinstance(result, dict):
+                data = result.get("data") or {}
+                public_url = data.get("publicUrl") or data.get("public_url")
+                if public_url:
+                    return public_url
+            # Some versions may return string directly
+            if isinstance(result, str):
+                return result
+            # Fallback to manual construction
+            return f"{settings.SUPABASE_URL}/storage/v1/object/public/{self.bucket_name}/{name}"
         except Exception as e:
             # Fallback to constructing URL manually
             return f"{settings.SUPABASE_URL}/storage/v1/object/public/{self.bucket_name}/{name}"

@@ -15,8 +15,6 @@ import {
 import { useMemo, useState, useEffect } from 'react';
 import Header from '../components/Header';
 
-// MOCK DATA
-import { mockPosts } from '../lib/mockPost';
 
 export default function Home() {
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'most_votes' | 'most_downvotes'>('newest');
@@ -235,14 +233,6 @@ export default function Home() {
             </DropdownMenu>
           </div>
         </div>
-        
-        {/* Posts List 
-        <div className="space-y-4">
-            {mockPosts.map((postItem) => (
-              <PostCard key={postItem.id} post={postItem} />
-            ))}
-          </div>
-        */}
 
         {isLoading ? (
           <div className="text-center py-12 text-muted-foreground">Loading posts...</div>

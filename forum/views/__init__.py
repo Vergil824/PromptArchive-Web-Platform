@@ -1,6 +1,6 @@
 from .User import SessionView, RegisterView, RefreshTokenView, UserProfileView
-from .Post import PostListCreate, PostDetail, PostListItemsView
-from .Posts import LikePostView, DislikePostView
+from .Post import PostListCreate, PostDetail, PostListItemsView, PublicTagList
+from .Posts import LikePostView, DislikePostView, AIModelListView
 
 __all__ = [
     "SessionView",
@@ -10,6 +10,8 @@ __all__ = [
     "PostListCreate",
     "PostDetail",
     "PostListItemsView",
+    "PublicTagList",
     "LikePostView",
     "DislikePostView",
+    "AIModelListView",
 ]

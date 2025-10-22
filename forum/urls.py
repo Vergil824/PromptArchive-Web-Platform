@@ -7,6 +7,8 @@ from forum.views import (
     PostListCreate,
     PostDetail,
     PostListItemsView,
+    PublicTagList,
+    AIModelListView,
     LikePostView,
     DislikePostView,
 )
@@ -14,9 +16,11 @@ from .views.ImageUpload import test_image_upload, test_image_delete
 
 urlpatterns = [
     # Posts
-    #path("posts/", PostListCreate.as_view(), name="post-list-create"),
+    path("post/", PostListCreate.as_view(), name="post-create"),
     path("posts/", PostListItemsView.as_view(), name="post-list-items"),
-    path("posts/<int:pk>/", PostDetail.as_view(), name="post-detail"),
+    # path("posts/<int:pk>/", PostDetail.as_view(), name="post-detail"),
+    path("tags/", PublicTagList.as_view(), name="tag-list"),
+    path("ai-models/", AIModelListView.as_view(), name="ai-model-list"),
 
     # Authentication
     path("user/", RegisterView.as_view(), name="auth-register"),

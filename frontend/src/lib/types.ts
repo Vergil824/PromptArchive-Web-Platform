@@ -6,6 +6,7 @@ export type PostListItem = {
   prompt_text?: string;
   created_at?: string;
   updated_at?: string;
+  verified?: boolean;
   score?: number;
   comments_count?: number;
   author?: {

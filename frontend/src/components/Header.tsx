@@ -1,6 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,9 +6,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Search, User, LogOut, ArrowLeft } from 'lucide-react'
-import { clearTokens, getDisplayNameOrUsername } from '../lib/auth'
+import { Input } from '@/components/ui/input'
+import { ArrowLeft, LogOut, Search, Settings, User } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
+import { clearTokens, getDisplayNameOrUsername } from '../lib/auth'
+import { useUserProfile } from '../lib/hooks/useUserProfile'
 
 type HeaderProps = {
   sticky?: boolean
@@ -21,6 +22,7 @@ type HeaderProps = {
 
 export default function Header({ sticky = false, withSearch = false, withUserMenu = false, backTo }: HeaderProps) {
   const navigate = useNavigate()
+  const { data: userProfile } = useUserProfile()
 
   const handleLogout = async () => {
     try {
@@ -89,6 +91,14 @@ export default function Header({ sticky = false, withSearch = false, withUserMen
                     <span>Profile</span>
                   </Link>
                 </DropdownMenuItem>
+                {userProfile?.is_admin && (
+                  <DropdownMenuItem asChild>
+                    <Link to="/admin" className="flex items-center cursor-pointer">
+                      <Settings className="w-4 h-4 mr-2" />
+                      <span>Admin Panel</span>
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
                   <LogOut className="w-4 h-4 mr-2" />

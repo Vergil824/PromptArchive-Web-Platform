@@ -6,6 +6,8 @@ from .views.User import (
     RegisterView,
     UserProfileView,
     RefreshTokenView,
+    AdminUserListView,
+    AdminUserDeleteView,
 )
 
 # Post management and interaction views  
@@ -54,4 +56,8 @@ urlpatterns = [
     # === IMAGE UPLOAD UTILITIES ===
     path("test-upload/", test_image_upload, name="test-image-upload"),
     path("test-upload/<str:filename>/", test_image_delete, name="test-image-delete"),
+
+    # === ADMIN ENDPOINTS ===
+    path("admin/users/", AdminUserListView.as_view(), name="admin-user-list"),
+    path("admin/users/<int:user_id>/delete/", AdminUserDeleteView.as_view(), name="admin-user-delete"),
 ]

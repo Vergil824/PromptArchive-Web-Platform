@@ -6,6 +6,8 @@ from .views.User import (
     RegisterView,
     UserProfileView,
     RefreshTokenView,
+    AdminUserListView,
+    AdminUserDeleteView,
 )
 
 # Post management and interaction views  
@@ -20,6 +22,7 @@ from .views.Posts import (
     AIModelListView,
     LikePostView,
     DislikePostView,
+    VerifyPostView,
 )
 
 # Image upload utilities
@@ -46,6 +49,7 @@ urlpatterns = [
     # Post voting/interaction
     path("post/<int:post_id>/upvote", LikePostView.as_view(), name="post-like"),
     path("post/<int:post_id>/downvote", DislikePostView.as_view(), name="post-dislike"),
+    path("post/<int:post_id>/verify", VerifyPostView.as_view(), name="post-verify"),
     
     # Comment management
     path("post/<int:post_id>/comments/", CommentCreateView.as_view(), name="comment-create"),
@@ -54,4 +58,8 @@ urlpatterns = [
     # === IMAGE UPLOAD UTILITIES ===
     path("test-upload/", test_image_upload, name="test-image-upload"),
     path("test-upload/<str:filename>/", test_image_delete, name="test-image-delete"),
+
+    # === ADMIN ENDPOINTS ===
+    path("admin/users/", AdminUserListView.as_view(), name="admin-user-list"),
+    path("admin/users/<int:user_id>/delete/", AdminUserDeleteView.as_view(), name="admin-user-delete"),
 ]

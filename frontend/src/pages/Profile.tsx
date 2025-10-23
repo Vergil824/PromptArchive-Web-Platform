@@ -44,8 +44,12 @@ export default function Profile() {
       return res.data as unknown;
     },
     onSuccess: () => {
+      // Clear all authentication data
       clearTokens();
-      navigate('/');
+      // Clear all cached queries to remove user data from memory
+      queryClient.clear();
+      // Redirect to login page instead of protected home route
+      navigate('/login');
     },
   });
 

@@ -203,7 +203,11 @@ class SessionView(APIView):
                 pass
 
         response = Response({"detail": "Logged out"}, status=status.HTTP_200_OK)
-        response.delete_cookie('refresh_token', path='/api/auth/')
+        response.delete_cookie(
+            'refresh_token',
+            path='/api/auth/',
+            samesite='Strict' if not settings.DEBUG else 'Lax'
+        )
         return response
 
 
@@ -264,7 +268,11 @@ class UserProfileView(APIView):
 
         # Respond and clear refresh_token cookie (scoped to /api/auth/)
         response = Response({"detail": "Account deleted"}, status=status.HTTP_200_OK)
-        response.delete_cookie('refresh_token', path='/api/auth/')
+        response.delete_cookie(
+            'refresh_token',
+            path='/api/auth/',
+            samesite='Strict' if not settings.DEBUG else 'Lax'
+        )
         return response
 
 

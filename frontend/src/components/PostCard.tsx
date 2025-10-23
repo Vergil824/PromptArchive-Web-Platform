@@ -178,7 +178,12 @@ export default function PostCard({ post }: PostCardProps) {
       <div className="flex items-center gap-2 flex-wrap">
         {/* Voting chip styled like a tag and aligned with tags row */}
         <div className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-2 text-sm">
-            <VoteButtons postId={post.id} initialScore={score} initialUserVote={post.user_vote as Vote} />
+            <VoteButtons 
+              postId={post.id} 
+              initialScore={score} 
+              initialUserVote={post.user_vote as Vote}
+              disabled={!post.can_like && !post.can_dislike}
+            />
         </div>
 
         <div className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-2 text-sm">

@@ -48,6 +48,11 @@ export default function EditPost() {
   const [outputsType, setOutputsType] = useState<'text' | 'image'>('text');
   const [aiModels, setAiModels] = useState<ComboboxOption[]>([]);
   const [modelsLoading, setModelsLoading] = useState(false);
+  // Snapshot of initial data to compute minimal diffs on submit
+  const [initialTitle, setInitialTitle] = useState<string>('');
+  const [initialPrompt, setInitialPrompt] = useState<string>('');
+  const [initialTags, setInitialTags] = useState<string[]>([]);
+  const [initialOutputs, setInitialOutputs] = useState<EditableOutput[]>([]);
 
   useEffect(() => {
     (async () => {
@@ -81,6 +86,11 @@ export default function EditPost() {
           keepOriginal: true,
         }));
         setOutputs(editableOutputs);
+        // Snapshot initial values for minimal-diff submission
+        setInitialTitle(post.title || '');
+        setInitialPrompt(post.prompt_text || '');
+        setInitialTags(post.tags || []);
+        setInitialOutputs(editableOutputs);
         if (editableOutputs.length > 0) setOutputsType(editableOutputs[0].type);
       } catch {
         setError('Failed to load post');
@@ -208,8 +218,37 @@ export default function EditPost() {
         }
       }
 
+      // Detect changes
+      const titleChanged = title.trim() !== initialTitle.trim();
+      const promptChanged = prompt.trim() !== initialPrompt.trim();
+      const tagsChanged = JSON.stringify([...domainTags].sort()) !== JSON.stringify([...initialTags].sort());
+
+      // contents changes: new/removed/any field change/or has new file
+      const initialById = new Map<number, EditableOutput>(initialOutputs.filter(o => o.id != null).map(o => [o.id as number, o]));
+      const currentIds = new Set<number>(outputs.filter(o => o.id != null).map(o => o.id as number));
+      const initialIds = new Set<number>(initialOutputs.filter(o => o.id != null).map(o => o.id as number));
+      const addedIds: number[] = outputs.filter(o => o.id == null).map((_, idx) => -1 * (idx + 1)); // marker
+      const removed = [...initialIds].some(id => !currentIds.has(id));
+      const mutated = outputs.some(o => {
+        if (o.id == null) return true; // added
+        const init = initialById.get(o.id);
+        if (!init) return true;
+        return (
+          init.type !== o.type ||
+          (init.text_body || '') !== (o.text_body || '') ||
+          init.model_name !== o.model_name ||
+          init.tokens_used !== o.tokens_used ||
+          init.cost !== o.cost ||
+          init.latency_ms !== o.latency_ms ||
+          (init.share_link || '') !== (o.share_link || '') ||
+          (init.image_url || '') !== (o.image_url || '') ||
+          (!!o.image_file) // new file selected
+        );
+      });
+      const contentsChanged = removed || mutated || addedIds.length > 0;
+
       const hasNewFiles = outputs.some(o => o.image_file && !o.keepOriginal);
-      if (hasNewFiles) {
+      if (contentsChanged && hasNewFiles) {
         const formData = new FormData();
         formData.append('title', title);
         formData.append('prompt_text', prompt);
@@ -225,15 +264,15 @@ export default function EditPost() {
           };
         });
         formData.append('contents', JSON.stringify(contentsForApi));
-        if (domainTags.length > 0) formData.append('tags', JSON.stringify(domainTags));
+        if (tagsChanged) { // Only append tags if they have actually changed
+          formData.append('tags', JSON.stringify(domainTags));
+        }
         outputs.forEach((o, idx) => {
           if (o.image_file && !o.keepOriginal) formData.append(`image_${idx}`, o.image_file);
         });
         await api.patch(`/post/${id}/`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
-      } else {
-        const payload = {
-          title,
-          prompt_text: prompt,
+      } else if (contentsChanged && !hasNewFiles) {
+        const payload: any = {
           contents: outputs.map(o => {
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const { image_file, previewUrl, keepOriginal, share_link, image_url, text_body, ...rest } = o;
@@ -243,9 +282,23 @@ export default function EditPost() {
               ...(image_url ? { image_url } : {}),
               ...(text_body ? { text_body } : {}),
             };
-          }),
-          ...(domainTags.length > 0 ? { tags: domainTags } : {}),
+          })
         };
+        if (titleChanged) payload.title = title;
+        if (promptChanged) payload.prompt_text = prompt;
+        if (tagsChanged) payload.tags = domainTags;
+        await api.patch(`/post/${id}/`, payload);
+      } else {
+        // Only top-level changes, skip contents entirely
+        const payload: any = {};
+        if (titleChanged) payload.title = title;
+        if (promptChanged) payload.prompt_text = prompt;
+        if (tagsChanged) payload.tags = domainTags;
+        // If nothing changed, short-circuit
+        if (Object.keys(payload).length === 0) {
+          navigate(`/posts/${id}`);
+          return;
+        }
         await api.patch(`/post/${id}/`, payload);
       }
 

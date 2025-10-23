@@ -3,7 +3,8 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { ArrowBigDown, ArrowBigUp } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 
 type Vote = -1 | 0 | 1
 
@@ -24,9 +25,19 @@ export function VoteButtons({
   onChange,
   disabled = false,
 }: Props) {
+  const queryClient = useQueryClient()
   const [score, setScore] = useState(initialScore)
   const [userVote, setUserVote] = useState<Vote>(initialUserVote)
   const [loading, setLoading] = useState(false)
+
+  // Keep internal state in sync when server data (props) changes
+  useEffect(() => {
+    setScore(initialScore)
+  }, [initialScore])
+
+  useEffect(() => {
+    setUserVote(initialUserVote)
+  }, [initialUserVote])
 
   const apply = (next: Vote) => {
     const nextScore = score - userVote + next
@@ -47,6 +58,7 @@ export function VoteButtons({
     const prevVote = userVote
     const prevScore = score
     const nextVote: Vote = prevVote === 1 ? 0 : 1
+    const optimisticScore = prevScore - prevVote + nextVote
     apply(nextVote)
     setLoading(true)
     try {
@@ -55,6 +67,26 @@ export function VoteButtons({
       } else {
         await api.delete(`/post/${postId}/upvote`)
       }
+      // Optimistically sync both list and detail caches immediately
+      // Update any ['posts', ...] lists in cache
+      queryClient.setQueriesData({ queryKey: ['posts'] }, (old: any) => {
+        if (!old) return old
+        if (Array.isArray(old)) {
+          return old.map((it: any) => (it?.id === postId ? { ...it, user_vote: nextVote, score: optimisticScore } : it))
+        }
+        // In case someone stores paginated shape later
+        if (Array.isArray(old?.results)) {
+          return { ...old, results: old.results.map((it: any) => (it?.id === postId ? { ...it, user_vote: nextVote, score: optimisticScore } : it)) }
+        }
+        return old
+      })
+      // Update detail cache
+      queryClient.setQueryData(['post', String(postId)], (old: any) => (old ? { ...old, user_vote: nextVote, score: optimisticScore } : old))
+
+      // Invalidate queries to refetch from server as source of truth
+      queryClient.invalidateQueries({ queryKey: ['posts', 'list'] })
+      queryClient.invalidateQueries({ queryKey: ['posts'] })
+      queryClient.invalidateQueries({ queryKey: ['post', String(postId)] })
     } catch (err: any) {
       if (err?.response?.status === 401) {
         // Unauthorised
@@ -72,6 +104,7 @@ export function VoteButtons({
     const prevVote = userVote
     const prevScore = score
     const nextVote: Vote = prevVote === -1 ? 0 : -1
+    const optimisticScore = prevScore - prevVote + nextVote
     apply(nextVote)
     setLoading(true)
     try {
@@ -80,6 +113,23 @@ export function VoteButtons({
       } else {
         await api.delete(`/post/${postId}/downvote`)
       }
+      // Optimistically sync caches
+      queryClient.setQueriesData({ queryKey: ['posts'] }, (old: any) => {
+        if (!old) return old
+        if (Array.isArray(old)) {
+          return old.map((it: any) => (it?.id === postId ? { ...it, user_vote: nextVote, score: optimisticScore } : it))
+        }
+        if (Array.isArray(old?.results)) {
+          return { ...old, results: old.results.map((it: any) => (it?.id === postId ? { ...it, user_vote: nextVote, score: optimisticScore } : it)) }
+        }
+        return old
+      })
+      queryClient.setQueryData(['post', String(postId)], (old: any) => (old ? { ...old, user_vote: nextVote, score: optimisticScore } : old))
+
+      // Invalidate queries as fallback
+      queryClient.invalidateQueries({ queryKey: ['posts', 'list'] })
+      queryClient.invalidateQueries({ queryKey: ['posts'] })
+      queryClient.invalidateQueries({ queryKey: ['post', String(postId)] })
     } catch (err: any) {
       if (err?.response?.status === 401) {
         // Unauthorised

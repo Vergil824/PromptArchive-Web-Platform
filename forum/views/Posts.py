@@ -698,15 +698,27 @@ class AIModelListView(APIView):
             if 'data' in data and isinstance(data['data'], list):
                 for item in data['data']:
                     if 'name' in item and isinstance(item['name'], str):
-                        model_name = item['name']
-                        # Extract text after colon if present
-                        if ':' in model_name:
-                            model_name = model_name.split(':', 1)[1].strip()
+                        full_name = item['name']
                         
-                        # Create consistent format
+                        # Split company and model name
+                        if ':' in full_name:
+                            company = full_name.split(':', 1)[0].strip()
+                            model_name = full_name.split(':', 1)[1].strip()
+                        else:
+                            company = ''
+                            model_name = full_name
+                        
+                        # Store with company for sorting
                         models.append({
+                            'company': company,
                             'name': model_name,
                         })
+                
+                # Sort by company, then by model name
+                models.sort(key=lambda x: (x['company'], x['name']))
+                
+                # Remove company field before returning
+                models = [{'name': model['name']} for model in models]
             
             # Cache the result for 30 minutes
             cache.set(cache_key, models, 1800)

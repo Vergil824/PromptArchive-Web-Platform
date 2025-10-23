@@ -17,9 +17,18 @@ type HeaderProps = {
   withSearch?: boolean
   withUserMenu?: boolean
   backTo?: string
+  searchQuery?: string
+  onSearchChange?: (query: string) => void
 }
 
-export default function Header({ sticky = false, withSearch = false, withUserMenu = false, backTo }: HeaderProps) {
+export default function Header({ 
+  sticky = false, 
+  withSearch = false, 
+  withUserMenu = false, 
+  backTo,
+  searchQuery = '',
+  onSearchChange 
+}: HeaderProps) {
   const navigate = useNavigate()
 
   const handleLogout = async () => {
@@ -48,6 +57,8 @@ export default function Header({ sticky = false, withSearch = false, withUserMen
             <Input
               placeholder="Search prompts, authors, or models..."
               className="w-full bg-input border-0 rounded-lg h-9 pl-10 pr-3 text-sm placeholder:text-muted-foreground"
+              value={searchQuery}
+              onChange={(e) => onSearchChange?.(e.target.value)}
             />
           </div>
         )}

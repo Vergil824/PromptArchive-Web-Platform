@@ -305,3 +305,16 @@ class AIModelNameSerializer(serializers.ModelSerializer):
     class Meta:
         model = AI_Model_Name
         fields = ["model"]
+
+
+class AdminUserListSerializer(drf_serializers.ModelSerializer):
+    """Serializer for admin user list - shows essential user info for admin management"""
+    emails = drf_serializers.SerializerMethodField()
+
+    class Meta:
+        model = Account
+        fields = ['id', 'username', 'display_name', 'is_admin', 'emails', 'date_joined']
+        read_only_fields = fields
+
+    def get_emails(self, obj):
+        return [{'email': e.email, 'is_verified': e.is_verified} for e in obj.emails.all()]

@@ -8,8 +8,9 @@ from rest_framework_simplejwt.exceptions import TokenError
 from django.contrib.auth import get_user_model
 from django.conf import settings
 from uuid import uuid4
-from ..models import Post, Comment, Tag, Vote, Email
-from ..serializers import RegisterSerializer, LoginSerializer, UserProfileSerializer
+from django.shortcuts import get_object_or_404
+from ..models import Post, Comment, Tag, Vote, Email, Account
+from ..serializers import RegisterSerializer, LoginSerializer, UserProfileSerializer, AdminUserListSerializer
 from ..utils import error_envelope
 import logging
 
@@ -302,3 +303,86 @@ class RefreshTokenView(APIView):
                 message="Invalid or expired refresh token.",
                 status_code=status.HTTP_401_UNAUTHORIZED,
             )
+
+
+# ========== ADMIN VIEWS ==========
+
+class AdminUserListView(APIView):
+    """Admin-only endpoint to list all registered users"""
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def get(self, request):
+        # Check if user is admin
+        if not (request.user.is_admin or request.user.groups.filter(name='Administrators').exists()):
+            return error_envelope(
+                code="PERMISSION_DENIED",
+                message="You don't have permission to access this endpoint.",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+        
+        # Get all users ordered by date_joined (newest first)
+        users = Account.objects.all().order_by('-date_joined')
+        serializer = AdminUserListSerializer(users, many=True)
+        
+        return Response({
+            'users': serializer.data,
+            'count': users.count()
+        }, status=status.HTTP_200_OK)
+
+
+class AdminUserDeleteView(APIView):
+    """Admin-only endpoint to delete a user and all their associated data"""
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def delete(self, request, user_id):
+        # Check if user is admin
+        if not (request.user.is_admin or request.user.groups.filter(name='Administrators').exists()):
+            return error_envelope(
+                code="PERMISSION_DENIED",
+                message="You don't have permission to access this endpoint.",
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+        
+        # Get the user to delete
+        user_to_delete = get_object_or_404(Account, id=user_id)
+        
+        # Prevent admin from deleting themselves
+        if user_to_delete.id == request.user.id:
+            return error_envelope(
+                code="INVALID_ACTION",
+                message="You cannot delete your own account through the admin panel.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        
+        username = user_to_delete.username
+        
+        # First, try to blacklist any existing refresh tokens for this user
+        # This ensures they get logged out immediately
+        try:
+            from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+            outstanding_tokens = OutstandingToken.objects.filter(user=user_to_delete)
+            for token in outstanding_tokens:
+                try:
+                    BlacklistedToken.objects.get_or_create(token=token)
+                except Exception:
+                    pass  # Token might already be blacklisted
+            logger.info(f"Blacklisted {outstanding_tokens.count()} tokens for user {username}")
+        except ImportError:
+            # Token blacklisting not enabled
+            logger.warning("Token blacklisting not available - user tokens won't be immediately invalidated")
+        except Exception as e:
+            logger.warning(f"Failed to blacklist tokens for user {username}: {e}")
+        
+        # Delete the user (this will cascade delete all related data)
+        # Django's CASCADE will automatically delete:
+        # - Posts created by the user
+        # - Comments created by the user  
+        # - Votes created by the user
+        # - Email records associated with the user
+        user_to_delete.delete()
+        
+        logger.info(f"Admin {request.user.username} deleted user {username} (ID: {user_id})")
+        
+        return Response({
+            'detail': f'User "{username}" and all associated data have been permanently deleted.'
+        }, status=status.HTTP_200_OK)

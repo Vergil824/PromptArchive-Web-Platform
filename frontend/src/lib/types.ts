@@ -17,6 +17,8 @@ export type PostListItem = {
   domains?: string[];
   image_urls?: string[];
   user_vote?: Vote;
+  can_like?: boolean;
+  can_dislike?: boolean;
 };
 
 export type PostContent = {

@@ -166,6 +166,8 @@ class PostListItemSerializer(serializers.ModelSerializer):
     image_urls = serializers.SerializerMethodField()
 
     user_vote = serializers.SerializerMethodField()
+    can_like = serializers.SerializerMethodField()
+    can_dislike = serializers.SerializerMethodField()
 
     class Meta:
         model = Post
@@ -183,6 +185,8 @@ class PostListItemSerializer(serializers.ModelSerializer):
             'domains',
             'image_urls',
             'user_vote',
+            'can_like',
+            'can_dislike',
         ]
         read_only_fields = fields
 
@@ -231,6 +235,20 @@ class PostListItemSerializer(serializers.ModelSerializer):
             return 0
         v = obj.votes.filter(user=request.user).values_list('value', flat=True).first()
         return int(v or 0)
+
+    def get_can_like(self, obj):
+        request = self.context.get('request')
+        if not request or not getattr(request, 'user', None) or not request.user.is_authenticated:
+            return False
+        is_owner = obj.creator == request.user
+        return not is_owner and request.user.has_perm("forum.mk_like_other")
+
+    def get_can_dislike(self, obj):
+        request = self.context.get('request')
+        if not request or not getattr(request, 'user', None) or not request.user.is_authenticated:
+            return False
+        is_owner = obj.creator == request.user
+        return not is_owner and request.user.has_perm("forum.mk_dislike_other")
 
 
 class RegisterSerializer(drf_serializers.Serializer):

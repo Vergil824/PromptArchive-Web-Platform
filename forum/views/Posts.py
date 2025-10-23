@@ -219,21 +219,30 @@ class LikePostView(APIView):
 
     def post(self, request, post_id: int):
         """
-        Adds the given account’s like to the given post.
+        Adds the given account's like to the given post.
         Idempotent: converts an existing dislike to like.
         Returns 201 on success.
         """
         post = get_object_or_404(Post, pk=post_id)
+        
+        # Check if user is trying to like their own post (not allowed)
+        if post.creator == request.user:
+            return Response(
+                {"detail": "You cannot like your own post."}, 
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        # Check if user has permission to like others' posts
+        if not request.user.has_perm("forum.mk_like_other"):
+            return Response(
+                {"detail": "You don't have permission to like posts."}, 
+                status=status.HTTP_403_FORBIDDEN
+            )
+
         vote, created = Vote.objects.get_or_create(
             user=request.user, post=post, defaults={"value": 1}
         )
-        if not can_perform(
-                request.user.has_perm("forum.mk_like_self"),
-                request.user.has_perm("forum.mk_like_other"),
-                vote.user == request.user
-            ):
-            return Response({"detail": "User has no permission to perform this action"}, status = status.HTTP_401_UNAUTHORIZED)
-
+        
         if not created and vote.value != 1:
             vote.value = 1
             vote.save(update_fields=["value"])
@@ -241,20 +250,20 @@ class LikePostView(APIView):
 
     def delete(self, request, post_id: int):
         """
-        Removes the given account’s like from the given post.
+        Removes the given account's like from the given post.
         Returns 201 on success (idempotent if no like to remove).
         """
         post = get_object_or_404(Post, pk=post_id)
+        
+        # Check if user is trying to unlike their own post (shouldn't happen, but be safe)
+        if post.creator == request.user:
+            return Response(
+                {"detail": "You cannot unlike your own post."}, 
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
         try:
             vote = Vote.objects.get(user=request.user, post=post, value=1)
-            # Check if the user has permissions to delete this
-            if not can_perform(
-                request.user.has_perm("forum.mk_like_self"),
-                request.user.has_perm("forum.mk_like_other"),
-                vote.user == request.user
-            ):
-                return Response({"detail": "User has no permission to perform this action"}, status = status.HTTP_401_UNAUTHORIZED)
-            
             vote.delete()
             detail = "unliked"
         except Vote.DoesNotExist:
@@ -267,22 +276,30 @@ class DislikePostView(APIView):
 
     def post(self, request, post_id: int):
         """
-        Adds the given account’s dislike to the given post.
+        Adds the given account's dislike to the given post.
         Idempotent: converts an existing like to dislike.
         Returns 201 on success.
         """
         post = get_object_or_404(Post, pk=post_id)
+        
+        # Check if user is trying to dislike their own post (not allowed)
+        if post.creator == request.user:
+            return Response(
+                {"detail": "You cannot dislike your own post."}, 
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        # Check if user has permission to dislike others' posts
+        if not request.user.has_perm("forum.mk_dislike_other"):
+            return Response(
+                {"detail": "You don't have permission to dislike posts."}, 
+                status=status.HTTP_403_FORBIDDEN
+            )
+
         vote, created = Vote.objects.get_or_create(
             user=request.user, post=post, defaults={"value": -1}
         )
-        if not can_perform(
-            request.user.has_perm("forum.mk_dislike_self"),
-            request.user.has_perm("forum.mk_dislike_other"),
-            vote.user == request.user
-        ):
-            return Response({"detail": "User has no permission to perform this action"}, status = status.HTTP_401_UNAUTHORIZED)
         
-    
         if not created and vote.value != -1:
             vote.value = -1
             vote.save(update_fields=["value"])
@@ -290,22 +307,20 @@ class DislikePostView(APIView):
 
     def delete(self, request, post_id: int):
         """
-        Removes the given account’s dislike from the given post.
+        Removes the given account's dislike from the given post.
         Returns 201 on success (idempotent if no dislike to remove).
         """
         post = get_object_or_404(Post, pk=post_id)
         
+        # Check if user is trying to undislike their own post (shouldn't happen, but be safe)
+        if post.creator == request.user:
+            return Response(
+                {"detail": "You cannot undislike your own post."}, 
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
         try:
             vote = Vote.objects.get(user=request.user, post=post, value=-1)
-            if not can_perform(
-                request.user.has_perm("forum.mk_dislike_self"),
-                request.user.has_perm("forum.mk_dislike_other"),
-                vote.user == request.user
-            ):
-                return Response({"detail": "User has no permission to perform this action"}, status = status.HTTP_401_UNAUTHORIZED)
-            
-
-            
             vote.delete()
             detail = "undisliked"
         except Vote.DoesNotExist:
@@ -346,6 +361,11 @@ class PostDetailUpdateView(generics.RetrieveUpdateAPIView):
         
         data['can_edit'] = is_owner or is_admin
         data['can_delete'] = is_owner or is_admin
+        
+        # Users can like/dislike only if:
+        # 1. They are authenticated 
+        # 2. They are NOT the post owner (can't like/dislike own posts)
+        # 3. They have the required permission
         data['can_like'] = (
             request.user.is_authenticated and 
             not is_owner and 
@@ -391,8 +411,19 @@ class PostDetailUpdateView(generics.RetrieveUpdateAPIView):
         """
         Update post with support for image replacement in contents.
         Accepts JSON or multipart/form-data. When multipart, 'contents' and 'tags' should be JSON strings.
+        Only post owners and admins can edit posts.
         """
         instance = self.get_object()
+        
+        # Check permissions - only post owner or admin can edit
+        is_owner = instance.creator == request.user
+        is_admin = request.user.is_admin or request.user.groups.filter(name='Administrators').exists()
+        
+        if not (is_owner or is_admin):
+            return Response(
+                {"detail": "You don't have permission to edit this post."},
+                status=status.HTTP_403_FORBIDDEN
+            )
 
         # For multipart, convert QueryDict to regular dict to allow modifications
         data = dict(request.data.items()) if hasattr(request.data, 'items') else request.data.copy()
@@ -543,15 +574,17 @@ class DeletePostView(APIView):
         post = get_object_or_404(Post, pk=post_id)
         
         is_owner = post.creator == request.user
-        is_admin = request.user.is_admin
+        is_admin = request.user.is_admin or request.user.groups.filter(name='Administrators').exists()
         
-        # Check permissions using the permission system
-        can_delete = can_perform(
-            request.user.has_perm("forum.rm_post_self"),
-            request.user.has_perm("forum.rm_post_other"),
-            is_owner
-        ) or is_admin
-        
+        # Check permissions - owner can delete own post, admin can delete any post
+        can_delete = False
+        if is_owner and request.user.has_perm("forum.rm_post_self"):
+            can_delete = True
+        elif is_admin and request.user.has_perm("forum.rm_post_other"):
+            can_delete = True
+        elif is_admin:  # Fallback for admin users
+            can_delete = True
+            
         if not can_delete:
             return Response(
                 {"detail": "You don't have permission to delete this post."},
@@ -606,14 +639,20 @@ class CommentDeleteView(APIView):
         
         is_comment_owner = comment.creator == request.user
         is_post_owner = comment.post.creator == request.user
-        is_admin = request.user.is_admin
+        is_admin = request.user.is_admin or request.user.groups.filter(name='Administrators').exists()
         
-        # Check permissions
-        can_delete = (
-            (is_comment_owner and request.user.has_perm("forum.rm_comment_self_auth")) or
-            (not is_comment_owner and request.user.has_perm("forum.rm_comment_other_auth")) or
-            is_admin or is_post_owner  # Post owner can delete any comment on their post
-        )
+        # Check permissions based on user role
+        can_delete = False
+        
+        if is_admin:
+            # Admins can delete any comment
+            can_delete = True
+        elif is_post_owner:
+            # Post owners can delete any comment on their post
+            can_delete = True  
+        elif is_comment_owner and request.user.has_perm("forum.rm_comment_self_auth"):
+            # Comment owners can delete their own comments
+            can_delete = True
         
         if not can_delete:
             return Response(

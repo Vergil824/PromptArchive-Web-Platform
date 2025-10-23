@@ -13,6 +13,7 @@ from ..serializers import RegisterSerializer, LoginSerializer, UserProfileSerial
 from ..utils import error_envelope
 import logging
 
+
 logger = logging.getLogger(__name__)
 
 
@@ -43,24 +44,14 @@ class RegisterView(APIView):
 
         account = serializer.save()
         
-        # Grant basic commenting permissions to new users
-        from django.contrib.auth.models import Permission
+        # Assign new user to Regular Users group
+        from django.contrib.auth.models import Group
         try:
-            comment_self_perm = Permission.objects.get(codename="mk_comment_self")
-            comment_other_perm = Permission.objects.get(codename="mk_comment_other")
-            like_other_perm = Permission.objects.get(codename="mk_like_other")
-            dislike_other_perm = Permission.objects.get(codename="mk_dislike_other")
-            mk_post_perm = Permission.objects.get(codename="mk_post")
-            rm_post_self_perm = Permission.objects.get(codename="rm_post_self")
-            rm_comment_self_perm = Permission.objects.get(codename="rm_comment_self_auth")
-            
-            account.user_permissions.add(
-                comment_self_perm, comment_other_perm, 
-                like_other_perm, dislike_other_perm,
-                mk_post_perm, rm_post_self_perm, rm_comment_self_perm
-            )
-        except Permission.DoesNotExist:
-            logger.warning("Some permissions not found - user may have limited functionality")
+            regular_users_group = Group.objects.get(name='Regular Users')
+            account.groups.add(regular_users_group)
+            logger.info(f"[+] Assigned new user {account.username} to Regular Users group")
+        except Group.DoesNotExist:
+            logger.warning("[!] Regular Users group not found - run 'python manage.py setup_permission_groups' first")
         
         refresh = RefreshToken.for_user(account)
         

@@ -717,3 +717,36 @@ class AIModelListView(APIView):
             queryset = AI_Model_Name.objects.all().order_by('company', 'model')
             serializer = AIModelNameSerializer(queryset, many=True)
             return Response(serializer.data)
+
+
+class VerifyPostView(APIView):
+    """Admin-only endpoint to verify/unverify a post"""
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def post(self, request, post_id):
+        # Check if user is admin
+        if not (request.user.is_admin or request.user.groups.filter(name='Administrators').exists()):
+            return Response(
+                {"detail": "You don't have permission to verify posts."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        # Get the post
+        try:
+            post = Post.objects.get(id=post_id)
+        except Post.DoesNotExist:
+            return Response(
+                {"detail": "Post not found."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        # Toggle verification status
+        post.verified = not post.verified
+        post.save()
+        
+        action = "verified" if post.verified else "unverified"
+        
+        return Response({
+            "detail": f"Post {action} successfully.",
+            "verified": post.verified
+        }, status=status.HTTP_200_OK)

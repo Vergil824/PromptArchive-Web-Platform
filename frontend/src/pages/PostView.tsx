@@ -14,6 +14,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import Header from '../components/Header';
 import { VoteButtons } from '../components/VoteButon';
 import { api } from '../lib/api';
+import { useUserProfile } from '../lib/hooks/useUserProfile';
 import type { PostDetail, Vote } from '../lib/types';
 
 export default function PostView() {
@@ -23,6 +24,8 @@ export default function PostView() {
   const [newComment, setNewComment] = useState('');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteCommentId, setDeleteCommentId] = useState<number | null>(null);
+  
+  const { data: userProfile } = useUserProfile();
 
   const { data: post, isLoading, isError } = useQuery({
     queryKey: ['post', id],
@@ -66,6 +69,17 @@ export default function PostView() {
     }
   });
 
+  // Verify post mutation
+  const verifyPostMutation = useMutation({
+    mutationFn: async () => {
+      await api.post(`/post/${id}/verify`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['post', id] });
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
+    }
+  });
+
   const handleDeletePost = () => {
     deletePostMutation.mutate();
     setShowDeleteConfirm(false);
@@ -79,6 +93,10 @@ export default function PostView() {
 
   const handleDeleteComment = (commentId: number) => {
     deleteCommentMutation.mutate(commentId);
+  };
+
+  const handleVerifyPost = () => {
+    verifyPostMutation.mutate();
   };
 
   const formatDate = (dateString: string) => {
@@ -166,8 +184,8 @@ export default function PostView() {
               />
             </div>
 
-            {/* Edit/Delete Buttons - Only show for owners/admins */}
-            {(post.can_edit || post.can_delete) && (
+            {/* Edit/Delete/Verify Buttons - Only show for owners/admins */}
+            {(post.can_edit || post.can_delete || userProfile?.is_admin) && (
               <div className="flex items-center gap-2">
                 {post.can_edit && (
                   <Button
@@ -189,6 +207,27 @@ export default function PostView() {
                   >
                     <Trash2 className="w-4 h-4 mr-2" />
                     Delete
+                  </Button>
+                )}
+                {userProfile?.is_admin && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className={`h-8 px-3 rounded-lg border-border text-neutral-950 hover:bg-secondary ${
+                      post.verified ? 'bg-emerald-50' : ''
+                    }`}
+                    onClick={handleVerifyPost}
+                    disabled={verifyPostMutation.isPending}
+                  >
+                    <ShieldCheck className={`w-4 h-4 mr-2 ${
+                      post.verified ? 'text-emerald-500' : ''
+                    }`} />
+                    {verifyPostMutation.isPending
+                      ? 'Processing...'
+                      : post.verified
+                      ? 'Unverify Post'
+                      : 'Verify Post'
+                    }
                   </Button>
                 )}
               </div>

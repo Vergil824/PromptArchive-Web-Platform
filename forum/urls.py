@@ -22,6 +22,7 @@ from .views.Posts import (
     AIModelListView,
     LikePostView,
     DislikePostView,
+    VerifyPostView,
 )
 
 # Image upload utilities
@@ -48,6 +49,7 @@ urlpatterns = [
     # Post voting/interaction
     path("post/<int:post_id>/upvote", LikePostView.as_view(), name="post-like"),
     path("post/<int:post_id>/downvote", DislikePostView.as_view(), name="post-dislike"),
+    path("post/<int:post_id>/verify", VerifyPostView.as_view(), name="post-verify"),
     
     # Comment management
     path("post/<int:post_id>/comments/", CommentCreateView.as_view(), name="comment-create"),

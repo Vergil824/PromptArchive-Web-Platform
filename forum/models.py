@@ -37,6 +37,13 @@ class Post(models.Model):
         # Only validate if this is an existing post (has an ID)
         if self.pk and not self.contents.exists():
             raise ValidationError("A post must have at least one output (PostContent).")
+    
+    class Meta:
+        permissions = [
+            ("mk_post", "Determines if the user can create posts"),
+            ("rm_post_self", "Determines if self-created posts can be removed"),
+            ("rm_post_other", "Determines if posts not created by the user can be deleted"),
+        ]
 
 
 class PostContent(models.Model):
@@ -92,6 +99,15 @@ class Comment(models.Model):
     post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="comments")
     text = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        permissions = [
+            ("mk_comment_self", "Determines if a given user can create comments for posts that have the creator be the user creating the post."),
+            ("mk_comment_other", "Determines if a given user can create comments for posts that have the creator be not the user creating the post."),
+            ("rm_comment_self_auth", "Determines if a user can delete comments that they are the author of"),
+            ("rm_comment_other_auth", "Determines if a user can delete comments that they are NOT the author of")
+            
+        ]
 
 
 class Vote(models.Model):
@@ -101,6 +117,12 @@ class Vote(models.Model):
 
     class Meta:
         unique_together = ("user", "post")
+        permissions = [
+            ("mk_like_self", "Determines if likes can be added (and removed) on self-made posts"),
+            ("mk_like_other", "Determines if likes can be added (and removed) on posts not created by the user"),
+            ("mk_dislike_self", "Determines if dislikes can be added (and removed) on self-made posts"),
+            ("mk_dislike_other", "Determines if dislikes can be added (and removed) on posts not created by the user"),
+        ]
 
 
 class Email(models.Model):

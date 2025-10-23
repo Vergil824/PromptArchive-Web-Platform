@@ -41,6 +41,10 @@ class CreatePostView(generics.CreateAPIView):
         Note: This method preserves ALL fields from the frontend 'contents' JSON and only adds
         the uploaded image URL to the appropriate content object without overwriting existing data.
         """
+        
+        if not request.user.has_perm("forum.mk_post"):
+            return Response({"detail": "User has no permission to perform this action"}, status = status.HTTP_401_UNAUTHORIZED)
+
         # For multipart, convert QueryDict to regular dict to allow modifications
         data = dict(request.data.items()) if hasattr(request.data, 'items') else request.data.copy()
         
@@ -223,6 +227,13 @@ class LikePostView(APIView):
         vote, created = Vote.objects.get_or_create(
             user=request.user, post=post, defaults={"value": 1}
         )
+        if not can_perform(
+                request.user.has_perm("forum.mk_like_self"),
+                request.user.has_perm("forum.mk_like_other"),
+                vote.user == request.user
+            ):
+            return Response({"detail": "User has no permission to perform this action"}, status = status.HTTP_401_UNAUTHORIZED)
+
         if not created and vote.value != 1:
             vote.value = 1
             vote.save(update_fields=["value"])
@@ -236,6 +247,14 @@ class LikePostView(APIView):
         post = get_object_or_404(Post, pk=post_id)
         try:
             vote = Vote.objects.get(user=request.user, post=post, value=1)
+            # Check if the user has permissions to delete this
+            if not can_perform(
+                request.user.has_perm("forum.mk_like_self"),
+                request.user.has_perm("forum.mk_like_other"),
+                vote.user == request.user
+            ):
+                return Response({"detail": "User has no permission to perform this action"}, status = status.HTTP_401_UNAUTHORIZED)
+            
             vote.delete()
             detail = "unliked"
         except Vote.DoesNotExist:
@@ -256,6 +275,14 @@ class DislikePostView(APIView):
         vote, created = Vote.objects.get_or_create(
             user=request.user, post=post, defaults={"value": -1}
         )
+        if not can_perform(
+            request.user.has_perm("forum.mk_dislike_self"),
+            request.user.has_perm("forum.mk_dislike_other"),
+            vote.user == request.user
+        ):
+            return Response({"detail": "User has no permission to perform this action"}, status = status.HTTP_401_UNAUTHORIZED)
+        
+    
         if not created and vote.value != -1:
             vote.value = -1
             vote.save(update_fields=["value"])
@@ -267,8 +294,18 @@ class DislikePostView(APIView):
         Returns 201 on success (idempotent if no dislike to remove).
         """
         post = get_object_or_404(Post, pk=post_id)
+        
         try:
             vote = Vote.objects.get(user=request.user, post=post, value=-1)
+            if not can_perform(
+                request.user.has_perm("forum.mk_dislike_self"),
+                request.user.has_perm("forum.mk_dislike_other"),
+                vote.user == request.user
+            ):
+                return Response({"detail": "User has no permission to perform this action"}, status = status.HTTP_401_UNAUTHORIZED)
+            
+
+            
             vote.delete()
             detail = "undisliked"
         except Vote.DoesNotExist:

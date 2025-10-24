@@ -9,7 +9,6 @@ import Login from './pages/Login';
 import PostView from './pages/PostView';
 import Profile from './pages/Profile';
 import Register from './pages/Register';
-import ResetPassword from './pages/ResetPassword';
 
 function App() {
   return (
@@ -26,7 +25,6 @@ function App() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/admin" element={<AdminPanel />} />
         </Route>
-        <Route path="/reset-password" element={<ResetPassword />} />
       </Routes>
     </div>
   );

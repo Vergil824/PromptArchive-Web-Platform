@@ -8,7 +8,6 @@ import { Input } from '@/components/ui/input';   // shadcn/ui Input component
 import { Label } from '@/components/ui/label';   // shadcn/ui Label component
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'; // shadcn/ui Card components
 import { AxiosError } from 'axios'; // Axios error type for error handling
-import { Link } from 'react-router-dom';
 import { Eye, EyeOff, Loader2 } from 'lucide-react'; // Lucide React icon for loading animation
 
 export default function Login() {
@@ -208,15 +207,6 @@ export default function Login() {
               <FieldErrorList id="password-errors" messages={fieldErrors?.password} />
 
               {/* Submit button */}
-              <div className="flex items-center justify-between">
-                <Link
-                  to="/reset-password"
-                  className="text-sm text-neutral-950 hover:underline"
-                >
-                  Forgot password?
-                </Link>
-              </div>
-
               <Button
                 type="submit"
                 disabled={loading} // Disable button based on loading state

@@ -39,7 +39,9 @@ export type Comment = {
   creator: string;
   text: string;
   created_at: string;
+  updated_at: string;
   can_delete?: boolean;
+  can_edit?: boolean;
 };
 
 export type PostDetail = {

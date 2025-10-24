@@ -31,12 +31,14 @@ class Command(BaseCommand):
             rm_post_self = Permission.objects.get(codename='rm_post_self')
             rm_post_other = Permission.objects.get(codename='rm_post_other')
             
-            # Comment permissions  
+            # Comment permissions
             mk_comment_self = Permission.objects.get(codename='mk_comment_self')
             mk_comment_other = Permission.objects.get(codename='mk_comment_other')
             rm_comment_self_auth = Permission.objects.get(codename='rm_comment_self_auth')
             rm_comment_other_auth = Permission.objects.get(codename='rm_comment_other_auth')
-            
+            mk_comment_edit_self = Permission.objects.get(codename='mk_comment_edit_self')
+            mk_comment_edit_other = Permission.objects.get(codename='mk_comment_edit_other')
+
             # Vote permissions
             mk_like_other = Permission.objects.get(codename='mk_like_other')
             mk_dislike_other = Permission.objects.get(codename='mk_dislike_other')
@@ -44,23 +46,26 @@ class Command(BaseCommand):
             # Regular Users permissions (what normal users can do)
             regular_permissions = [
                 mk_post,               # Can create posts
-                rm_post_self,          # Can delete own posts  
+                rm_post_self,          # Can delete own posts
                 mk_comment_self,       # Can comment on own posts
                 mk_comment_other,      # Can comment on others' posts
                 rm_comment_self_auth,  # Can delete own comments
+                mk_comment_edit_self,  # Can edit own comments
                 mk_like_other,         # Can like others' posts (NOT own posts)
                 mk_dislike_other,      # Can dislike others' posts (NOT own posts)
             ]
-            
+
             # Admin permissions (everything)
             admin_permissions = [
                 mk_post,
                 rm_post_self,
                 rm_post_other,         # Can delete any post
                 mk_comment_self,
-                mk_comment_other, 
+                mk_comment_other,
                 rm_comment_self_auth,
                 rm_comment_other_auth, # Can delete any comment
+                mk_comment_edit_self,  # Can edit own comments
+                mk_comment_edit_other, # Can edit any comment
                 mk_like_other,
                 mk_dislike_other,
             ]

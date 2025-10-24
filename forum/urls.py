@@ -10,7 +10,7 @@ from .views.User import (
     AdminUserDeleteView,
 )
 
-# Post management and interaction views  
+# Post management and interaction views
 from .views.Posts import (
     CreatePostView,
     PostListItemsView,
@@ -18,6 +18,7 @@ from .views.Posts import (
     DeletePostView,
     CommentCreateView,
     CommentDeleteView,
+    CommentUpdateView,
     PublicTagList,
     AIModelListView,
     LikePostView,
@@ -54,6 +55,7 @@ urlpatterns = [
     # Comment management
     path("post/<int:post_id>/comments/", CommentCreateView.as_view(), name="comment-create"),
     path("comment/<int:comment_id>/delete/", CommentDeleteView.as_view(), name="comment-delete"),
+    path("comment/<int:comment_id>/", CommentUpdateView.as_view(), name="comment-update"),
 
     # === IMAGE UPLOAD UTILITIES ===
     path("test-upload/", test_image_upload, name="test-image-upload"),

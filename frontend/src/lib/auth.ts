@@ -23,6 +23,10 @@ export function getDisplayName(): string | null {
   return localStorage.getItem(DISPLAY_NAME_KEY);
 }
 
+export function setDisplayName(name: string): void {
+  localStorage.setItem(DISPLAY_NAME_KEY, name);
+}
+
 export function getDisplayNameOrUsername(): string | null {
   const displayName = getDisplayName();
   const username = getUsername();

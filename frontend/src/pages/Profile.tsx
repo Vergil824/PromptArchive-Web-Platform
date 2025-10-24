@@ -7,6 +7,7 @@ import { User, Mail, BadgeCheck, Pencil, CalendarDays, Trash2, ShieldX } from 'l
 import { useEffect, useState } from 'react';
 import { clearTokens } from '../lib/auth';
 import Header from '../components/Header';
+import { setDisplayName as setLocalDisplayName } from '../lib/auth';
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -35,6 +36,7 @@ export default function Profile() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-profile'] });
       setEditing(false);
+      setLocalDisplayName(displayName); // Update local storage
     },
   });
 

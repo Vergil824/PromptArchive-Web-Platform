@@ -44,6 +44,8 @@ export default function Header({
     }
   }
 
+  
+
   return (
     <header className={(sticky ? 'sticky top-0 z-50 ' : '') + 'bg-white border-b border-border'}>
       <div className="max-w-[1504px] mx-auto px-6 py-4 flex items-center justify-between">

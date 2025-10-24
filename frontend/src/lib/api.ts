@@ -71,7 +71,17 @@ function createApiClient(): AxiosInstance {
     (resp) => resp, // If the response is successful, return the response
     async (error: AxiosError) => { // Handle the 401 Unauthorized error
       if (error.response?.status === 401) {
-        const original = error.config!; // Get the orignial request config that causes the 401
+        const original = error.config as any; // Get the orignial request config that causes the 401
+
+        // Prevent infinite retry loops by checking if we've already tried to refresh
+        if (original._retry) {
+          // Already retried once, don't retry again to prevent infinite loop
+          throw error;
+        }
+
+        // Mark this request as retried
+        original._retry = true;
+
         const newAccess = await refreshAccessToken(); // Try to refresh the access token
         if (newAccess && original) {
           original.headers = original.headers || {};

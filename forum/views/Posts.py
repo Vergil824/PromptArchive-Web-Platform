@@ -3,11 +3,13 @@ from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.views import APIView # Added from Posts.py
 from django.shortcuts import get_object_or_404 # Added from Posts.py
 from django.core.cache import cache # Added from Posts.py
+from django.db.models import Q  # For search functionality
 import requests # Added from Posts.py
 
 from ..models import Post, Comment, Tag, Vote, AI_Model_Name # Merged from Posts.py
 from ..serializers import PostSerializer, CommentSerializer, TagSerializer, PostListItemSerializer, AIModelNameSerializer # Merged from Posts.py
 from ..permissions import can_perform
+from ..pagination import PostPageNumberPagination
 
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
@@ -184,17 +186,29 @@ class CreatePostView(generics.CreateAPIView):
 
 
 # queryset --> serializer(data=queryset) --> response
-class PostListItemsView(generics.ListAPIView): 
+class PostListItemsView(generics.ListAPIView):
     """Read-only list optimized for PostListItem (frontend cards)."""
     serializer_class = PostListItemSerializer
     permission_classes = [permissions.AllowAny]
+    pagination_class = PostPageNumberPagination
 
     def get_queryset(self):
-        return (
+        queryset = (
             Post.objects.select_related("creator")
             .prefetch_related("tags", "comments", "votes", "contents")
             .order_by("-created_at")
         )
+        
+        # Add search functionality for title, prompt_text, and author username
+        search = self.request.query_params.get('search', '').strip()
+        if search:
+            queryset = queryset.filter(
+                Q(title__icontains=search) |
+                Q(prompt_text__icontains=search) |
+                Q(creator__username__icontains=search)
+            )
+        
+        return queryset
 
 # ---- COMMENTS ----
 class CommentListCreate(generics.ListCreateAPIView):

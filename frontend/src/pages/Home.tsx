@@ -4,7 +4,8 @@ import PostCard from '../components/PostCard';
 import type { PostListItem } from '../lib/types';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { ChevronDown, Plus, ArrowUp } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { ChevronDown, Plus, ArrowUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,12 +17,21 @@ import { useMemo, useState, useEffect } from 'react';
 import Header from '../components/Header';
 
 
+interface PaginatedResponse {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: PostListItem[];
+}
+
 export default function Home() {
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'most_votes' | 'most_downvotes'>('newest');
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [selectedDomain, setSelectedDomain] = useState<string | null>(null);
   const [showScrollToTop, setShowScrollToTop] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [pageInput, setPageInput] = useState('');
 
   useEffect(() => {
     const handleScroll = () => {
@@ -39,13 +49,43 @@ export default function Home() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['posts', 'list'],
-    queryFn: async (): Promise<PostListItem[]> => {
-      const res = await api.get('/posts/');
-      return res.data?.results ?? res.data ?? [];
+  const handlePageChange = (newPage: number) => {
+    if (newPage < 1 || newPage > totalPages) return;
+    
+    setIsTransitioning(true);
+    setCurrentPage(newPage);
+    setPageInput(''); // Clear input when changing page via buttons
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    
+    // Reset transition after animation
+    setTimeout(() => {
+      setIsTransitioning(false);
+    }, 300);
+  };
+
+  const handlePageInputSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const pageNum = parseInt(pageInput, 10);
+    if (!isNaN(pageNum) && pageNum >= 1 && pageNum <= totalPages) {
+      handlePageChange(pageNum);
+    }
+  };
+
+  const { data: paginatedData, isLoading, isError } = useQuery({
+    queryKey: ['posts', 'list', currentPage],
+    queryFn: async (): Promise<PaginatedResponse> => {
+      const res = await api.get('/posts/', {
+        params: { page: currentPage }
+      });
+      return res.data;
     },
   });
+
+  const data = useMemo(() => paginatedData?.results ?? [], [paginatedData]);
+  const totalPages = useMemo(() => 
+    paginatedData ? Math.ceil(paginatedData.count / 10) : 1, 
+    [paginatedData]
+  );
 
   // Get unique models and domains from posts
   const { models, domains } = useMemo(() => {
@@ -70,33 +110,6 @@ export default function Home() {
     if (!data) return [];
     
     let filtered = [...data]; // Create a copy of the data
-    
-    // Filter by search query
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(post => {
-        // Search in title
-        const titleMatch = post.title?.toLowerCase().includes(query);
-        
-        // Search in prompt text
-        const promptMatch = post.prompt_text?.toLowerCase().includes(query);
-        
-        // Search in author username
-        const authorMatch = post.author?.username?.toLowerCase().includes(query);
-        
-        // Search in models
-        const modelMatch = post.models?.some(model => 
-          model.toLowerCase().includes(query)
-        );
-        
-        // Search in domains
-        const domainMatch = post.domains?.some(domain => 
-          domain.toLowerCase().includes(query)
-        );
-        
-        return titleMatch || promptMatch || authorMatch || modelMatch || domainMatch;
-      });
-    }
     
     // Filter by model
     if (selectedModel) {
@@ -129,7 +142,7 @@ export default function Home() {
     });
     
     return filtered;
-  }, [data, sortBy, selectedModel, selectedDomain, searchQuery]);
+  }, [data, sortBy, selectedModel, selectedDomain]);
 
   return (
     <div className="min-h-screen bg-white">
@@ -138,8 +151,6 @@ export default function Home() {
         sticky 
         withSearch 
         withUserMenu 
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
       />
 
       {/* Main Content */}
@@ -273,16 +284,159 @@ export default function Home() {
         ) : isError ? (
           <div className="text-center py-12 text-destructive">Failed to load posts.</div>
         ) : filteredAndSortedPosts && filteredAndSortedPosts.length > 0 ? (
-          <div className="space-y-4">
+          <div 
+            className={`space-y-4 transition-opacity duration-300 ${
+              isTransitioning ? 'opacity-0' : 'opacity-100'
+            }`}
+          >
             {filteredAndSortedPosts.map((post) => (
               <PostCard key={post.id} post={post} />
             ))}
           </div>
         ) : (
           <div className="text-center py-12 text-muted-foreground">
-            {searchQuery || selectedModel || selectedDomain 
+            {selectedModel || selectedDomain 
               ? 'No posts match your filters.'
               : 'No posts yet.'}
+          </div>
+        )}
+
+        {/* Pagination Controls */}
+        {filteredAndSortedPosts && filteredAndSortedPosts.length > 0 && totalPages > 1 && (
+          <div className="flex items-center justify-center gap-2 mt-8 pb-6 flex-wrap">
+            {/* First Page Button */}
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => handlePageChange(1)}
+              disabled={currentPage === 1}
+              className="h-9 w-9"
+              title="First page"
+            >
+              <ChevronsLeft className="w-4 h-4" />
+            </Button>
+
+            {/* Previous Button */}
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => handlePageChange(currentPage - 1)}
+              disabled={currentPage === 1}
+              className="h-9 w-9"
+              title="Previous page"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+
+            {/* Page Numbers */}
+            <div className="flex items-center gap-1">
+              {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
+                let pageNum: number;
+                
+                if (totalPages <= 7) {
+                  // Show all pages if 7 or less
+                  pageNum = i + 1;
+                } else if (currentPage <= 4) {
+                  // Show first 5 pages, then ellipsis, then last page
+                  if (i < 5) {
+                    pageNum = i + 1;
+                  } else if (i === 5) {
+                    return <span key="ellipsis-1" className="px-2 text-muted-foreground">...</span>;
+                  } else {
+                    pageNum = totalPages;
+                  }
+                } else if (currentPage >= totalPages - 3) {
+                  // Show first page, ellipsis, then last 5 pages
+                  if (i === 0) {
+                    pageNum = 1;
+                  } else if (i === 1) {
+                    return <span key="ellipsis-2" className="px-2 text-muted-foreground">...</span>;
+                  } else {
+                    pageNum = totalPages - (6 - i);
+                  }
+                } else {
+                  // Show first, ellipsis, current-1, current, current+1, ellipsis, last
+                  if (i === 0) {
+                    pageNum = 1;
+                  } else if (i === 1) {
+                    return <span key="ellipsis-3" className="px-2 text-muted-foreground">...</span>;
+                  } else if (i === 5) {
+                    return <span key="ellipsis-4" className="px-2 text-muted-foreground">...</span>;
+                  } else if (i === 6) {
+                    pageNum = totalPages;
+                  } else {
+                    pageNum = currentPage + (i - 3);
+                  }
+                }
+
+                return (
+                  <Button
+                    key={pageNum}
+                    variant={currentPage === pageNum ? 'default' : 'outline'}
+                    size="icon"
+                    onClick={() => handlePageChange(pageNum)}
+                    className={`h-9 w-9 ${
+                      currentPage === pageNum 
+                        ? 'bg-[#030213] hover:bg-[#1a1a2e] text-white' 
+                        : ''
+                    }`}
+                  >
+                    {pageNum}
+                  </Button>
+                );
+              })}
+            </div>
+
+            {/* Next Button */}
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => handlePageChange(currentPage + 1)}
+              disabled={currentPage === totalPages}
+              className="h-9 w-9"
+              title="Next page"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+
+            {/* Last Page Button */}
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => handlePageChange(totalPages)}
+              disabled={currentPage === totalPages}
+              className="h-9 w-9"
+              title="Last page"
+            >
+              <ChevronsRight className="w-4 h-4" />
+            </Button>
+
+            {/* Page Jump Input */}
+            <form onSubmit={handlePageInputSubmit} className="flex items-center gap-2 ml-4">
+              <span className="text-sm text-muted-foreground whitespace-nowrap">Go to:</span>
+              <Input
+                type="number"
+                min="1"
+                max={totalPages}
+                value={pageInput}
+                onChange={(e) => setPageInput(e.target.value)}
+                placeholder={String(currentPage)}
+                className="w-16 h-9 text-center text-sm"
+              />
+              <Button
+                type="submit"
+                variant="outline"
+                size="sm"
+                className="h-9 px-3"
+              >
+                Go
+              </Button>
+            </form>
+
+            {/* Page Info */}
+            <span className="text-sm text-muted-foreground ml-2 whitespace-nowrap">
+              Page {currentPage} of {totalPages}
+            </span>
           </div>
         )}
       </main>

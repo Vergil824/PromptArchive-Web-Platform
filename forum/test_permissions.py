@@ -8,64 +8,12 @@ from django.contrib.auth import get_user_model
 from .models import Account, Email, Post, Vote
 from django.contrib.auth.models import Group, Permission
 
-
+from django.core.management import call_command
 from django.contrib.contenttypes.models import ContentType
 
 class PermissionsTests(APITestCase):
     def setUpTestData():
-        # Create Groups
-        regular_users_group, rug_created = Group.objects.get_or_create(name='Regular Users')
-        admin_group, ag_created = Group.objects.get_or_create(name='Administrators')
-
-        # Get all permissions (they should exist from model Meta definitions)
-        # Post permissions
-        mk_post = Permission.objects.get(codename='mk_post')
-        rm_post_self = Permission.objects.get(codename='rm_post_self')
-        rm_post_other = Permission.objects.get(codename='rm_post_other')
-        
-        # Comment permissions  
-        mk_comment_self = Permission.objects.get(codename='mk_comment_self')
-        mk_comment_other = Permission.objects.get(codename='mk_comment_other')
-        rm_comment_self_auth = Permission.objects.get(codename='rm_comment_self_auth')
-        rm_comment_other_auth = Permission.objects.get(codename='rm_comment_other_auth')
-        
-        # Vote permissions
-        mk_like_other = Permission.objects.get(codename='mk_like_other')
-        mk_dislike_other = Permission.objects.get(codename='mk_dislike_other')
-        
-        # Regular Users permissions (what normal users can do)
-        regular_permissions = [
-            mk_post,               # Can create posts
-            rm_post_self,          # Can delete own posts  
-            mk_comment_self,       # Can comment on own posts
-            mk_comment_other,      # Can comment on others' posts
-            rm_comment_self_auth,  # Can delete own comments
-            mk_like_other,         # Can like others' posts (NOT own posts)
-            mk_dislike_other,      # Can dislike others' posts (NOT own posts)
-        ]
-        
-        # Admin permissions (everything)
-        admin_permissions = [
-            mk_post,
-            rm_post_self,
-            rm_post_other,         # Can delete any post
-            mk_comment_self,
-            mk_comment_other, 
-            rm_comment_self_auth,
-            rm_comment_other_auth, # Can delete any comment
-            mk_like_other,
-            mk_dislike_other,
-        ]
-        
-        # Assign permissions to groups
-        regular_users_group.permissions.clear()
-        regular_users_group.permissions.set(regular_permissions)
-        
-        admin_group.permissions.clear() 
-        admin_group.permissions.set(admin_permissions)
-        
-        print("Setup permissions")
-
+        call_command("setup_permission_groups")
     
     def _getpermission(self, model, name):
         ct = ContentType.objects.get_for_model(model)
@@ -115,10 +63,6 @@ class PermissionsTests(APITestCase):
         
     
     def setUp(self):
-        # self.superuser = Account.objects.create_user(username="admin", password="StrongPassw0rd!", email = "admin@admin.com")
-        # self.banned_user = Account.objects.create_user(username = "banned", password = "banned4mcbannedface!", email = "banned@banned.com")
-        # self.regular_user = Account.objects.create_user(username = "norman", password = "normalHuman1999.", email = "norman@norman.com")
-        # Email.objects.create(email="admin@example.com", account=self.superuser, is_verified=True)
         self._register("admin", "StrongPassw0rd!", "admin@admin.com")
         self._register("banned", "banned4mcbannedface!", "banned@gmail.com")
         self._register("norman", "normalHuman1999.", "norman@gmail.com")

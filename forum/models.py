@@ -99,14 +99,17 @@ class Comment(models.Model):
     post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="comments")
     text = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
-    
+    updated_at = models.DateTimeField(auto_now=True)
+
     class Meta:
         permissions = [
             ("mk_comment_self", "Determines if a given user can create comments for posts that have the creator be the user creating the post."),
             ("mk_comment_other", "Determines if a given user can create comments for posts that have the creator be not the user creating the post."),
             ("rm_comment_self_auth", "Determines if a user can delete comments that they are the author of"),
-            ("rm_comment_other_auth", "Determines if a user can delete comments that they are NOT the author of")
-            
+            ("rm_comment_other_auth", "Determines if a user can delete comments that they are NOT the author of"),
+            ("mk_comment_edit_self", "Determines if a user can edit comments that they are the author of"),
+            ("mk_comment_edit_other", "Determines if a user can edit comments that they are NOT the author of")
+
         ]
 
 

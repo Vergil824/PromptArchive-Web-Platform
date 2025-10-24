@@ -395,6 +395,7 @@ class PostDetailUpdateView(generics.RetrieveUpdateAPIView):
             comment_data = CommentSerializer(comment).data
             # Add permission flags for comment deletion
             can_delete_comment = False
+            can_edit_comment = False
             if request.user.is_authenticated:
                 is_comment_owner = comment.creator == request.user
                 can_delete_comment = (
@@ -402,7 +403,13 @@ class PostDetailUpdateView(generics.RetrieveUpdateAPIView):
                     (not is_comment_owner and request.user.has_perm("forum.rm_comment_other_auth")) or
                     is_admin or is_owner  # Post owner can delete any comment on their post
                 )
+                # Comment editing: only comment owner (with permission) or admin
+                can_edit_comment = (
+                    (is_comment_owner and request.user.has_perm("forum.mk_comment_edit_self")) or
+                    is_admin
+                )
             comment_data['can_delete'] = can_delete_comment
+            comment_data['can_edit'] = can_edit_comment
             data['comments'].append(comment_data)
         
         return Response(data)
@@ -636,36 +643,76 @@ class CommentDeleteView(APIView):
 
     def delete(self, request, comment_id):
         comment = get_object_or_404(Comment, pk=comment_id)
-        
+
         is_comment_owner = comment.creator == request.user
         is_post_owner = comment.post.creator == request.user
         is_admin = request.user.is_admin or request.user.groups.filter(name='Administrators').exists()
-        
+
         # Check permissions based on user role
         can_delete = False
-        
+
         if is_admin:
             # Admins can delete any comment
             can_delete = True
         elif is_post_owner:
             # Post owners can delete any comment on their post
-            can_delete = True  
+            can_delete = True
         elif is_comment_owner and request.user.has_perm("forum.rm_comment_self_auth"):
             # Comment owners can delete their own comments
             can_delete = True
-        
+
         if not can_delete:
             return Response(
                 {"detail": "You don't have permission to delete this comment."},
                 status=status.HTTP_403_FORBIDDEN
             )
-        
+
         comment.delete()
-        
+
         return Response(
             {"detail": "Comment deleted successfully."},
             status=status.HTTP_200_OK
         )
+
+
+class CommentUpdateView(APIView):
+    """
+    Update a comment with proper permission checking.
+    Allows comment owners and admins to edit comments.
+    Post owners cannot edit others' comments (only delete them).
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def patch(self, request, comment_id):
+        comment = get_object_or_404(Comment, pk=comment_id)
+
+        is_comment_owner = comment.creator == request.user
+        is_admin = request.user.is_admin or request.user.groups.filter(name='Administrators').exists()
+
+        # Check permissions based on user role
+        can_edit = False
+
+        if is_admin:
+            # Admins can edit any comment
+            can_edit = True
+        elif is_comment_owner and request.user.has_perm("forum.mk_comment_edit_self"):
+            # Comment owners can edit their own comments
+            can_edit = True
+
+        if not can_edit:
+            return Response(
+                {"detail": "You don't have permission to edit this comment."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        # Validate and update the comment
+        serializer = CommentSerializer(comment, data=request.data, partial=True)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer.save()
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
 class AIModelListView(APIView):

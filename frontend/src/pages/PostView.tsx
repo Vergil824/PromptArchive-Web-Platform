@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { AutoResizeTextarea } from '@/components/ui/auto-resize-textarea';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -24,7 +25,9 @@ export default function PostView() {
   const [newComment, setNewComment] = useState('');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteCommentId, setDeleteCommentId] = useState<number | null>(null);
-  
+  const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
+  const [editText, setEditText] = useState('');
+
   const { data: userProfile } = useUserProfile();
 
   const { data: post, isLoading, isError } = useQuery({
@@ -69,6 +72,18 @@ export default function PostView() {
     }
   });
 
+  // Edit comment mutation
+  const editCommentMutation = useMutation({
+    mutationFn: async ({ commentId, text }: { commentId: number; text: string }) => {
+      await api.patch(`/comment/${commentId}/`, { text });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['post', id] });
+      setEditingCommentId(null);
+      setEditText('');
+    }
+  });
+
   // Verify post mutation
   const verifyPostMutation = useMutation({
     mutationFn: async () => {
@@ -93,6 +108,22 @@ export default function PostView() {
 
   const handleDeleteComment = (commentId: number) => {
     deleteCommentMutation.mutate(commentId);
+  };
+
+  const handleStartEditComment = (commentId: number, currentText: string) => {
+    setEditingCommentId(commentId);
+    setEditText(currentText);
+  };
+
+  const handleSaveEditComment = (commentId: number) => {
+    if (editText.trim()) {
+      editCommentMutation.mutate({ commentId, text: editText.trim() });
+    }
+  };
+
+  const handleCancelEditComment = () => {
+    setEditingCommentId(null);
+    setEditText('');
   };
 
   const handleVerifyPost = () => {
@@ -360,25 +391,71 @@ export default function PostView() {
                         </span>
                         <span className="text-sm text-[#717182]">
                           {formatDate(comment.created_at)}
+                          {new Date(comment.updated_at).getTime() - new Date(comment.created_at).getTime() > 1000 && (
+                            <span className="ml-1 italic">(edited)</span>
+                          )}
                         </span>
                       </div>
-                      
-                      {/* Delete Comment Button */}
-                      {comment.can_delete && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 w-6 p-0 hover:bg-destructive/10"
-                          onClick={() => setDeleteCommentId(comment.id)}
-                        >
-                          <Trash2 className="w-3 h-3 text-destructive" />
-                        </Button>
+
+                      {/* Edit and Delete Comment Buttons */}
+                      {editingCommentId !== comment.id && (
+                        <div className="flex gap-1">
+                          {comment.can_edit && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0 hover:bg-primary/10"
+                              onClick={() => handleStartEditComment(comment.id, comment.text)}
+                            >
+                              <Edit className="w-3 h-3 text-primary" />
+                            </Button>
+                          )}
+                          {comment.can_delete && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0 hover:bg-destructive/10"
+                              onClick={() => setDeleteCommentId(comment.id)}
+                            >
+                              <Trash2 className="w-3 h-3 text-destructive" />
+                            </Button>
+                          )}
+                        </div>
                       )}
                     </div>
-                    
-                    <p className="text-base text-neutral-950">
-                      {comment.text}
-                    </p>
+
+                    {/* Comment Text or Edit Form */}
+                    {editingCommentId === comment.id ? (
+                      <div className="space-y-2">
+                        <AutoResizeTextarea
+                          value={editText}
+                          onChange={(e) => setEditText(e.target.value)}
+                          className="w-full p-2 border border-border rounded-md text-base text-neutral-950 focus:outline-none focus:ring-2 focus:ring-primary"
+                          autoFocus
+                        />
+                        <div className="flex gap-2 justify-end">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleCancelEditComment}
+                            disabled={editCommentMutation.isPending}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            size="sm"
+                            onClick={() => handleSaveEditComment(comment.id)}
+                            disabled={editCommentMutation.isPending || !editText.trim()}
+                          >
+                            {editCommentMutation.isPending ? 'Saving...' : 'Save'}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-base text-neutral-950">
+                        {comment.text}
+                      </p>
+                    )}
                   </CardContent>
                 </Card>
               ))}

@@ -63,8 +63,8 @@ class CommentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Comment
-        fields = ['id', 'creator', 'text', 'created_at']
-        read_only_fields = ['id', 'creator', 'created_at']
+        fields = ['id', 'creator', 'text', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'creator', 'created_at', 'updated_at']
 
 class PostSerializer(serializers.ModelSerializer):
     contents = PostContentSerializer(many=True)

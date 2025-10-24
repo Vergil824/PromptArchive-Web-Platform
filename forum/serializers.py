@@ -320,10 +320,10 @@ class UserProfileSerializer(drf_serializers.ModelSerializer):
 
 
 class AIModelNameSerializer(serializers.ModelSerializer):
+    name = drf_serializers.CharField(source='model', max_length=150)
     class Meta:
         model = AI_Model_Name
-        fields = ["model"]
-
+        fields = ["name"]
 
 class AdminUserListSerializer(drf_serializers.ModelSerializer):
     """Serializer for admin user list - shows essential user info for admin management"""

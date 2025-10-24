@@ -21,6 +21,7 @@ export default function Home() {
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [selectedDomain, setSelectedDomain] = useState<string | null>(null);
   const [showScrollToTop, setShowScrollToTop] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     const handleScroll = () => {
@@ -70,6 +71,33 @@ export default function Home() {
     
     let filtered = [...data]; // Create a copy of the data
     
+    // Filter by search query
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(post => {
+        // Search in title
+        const titleMatch = post.title?.toLowerCase().includes(query);
+        
+        // Search in prompt text
+        const promptMatch = post.prompt_text?.toLowerCase().includes(query);
+        
+        // Search in author username
+        const authorMatch = post.author?.username?.toLowerCase().includes(query);
+        
+        // Search in models
+        const modelMatch = post.models?.some(model => 
+          model.toLowerCase().includes(query)
+        );
+        
+        // Search in domains
+        const domainMatch = post.domains?.some(domain => 
+          domain.toLowerCase().includes(query)
+        );
+        
+        return titleMatch || promptMatch || authorMatch || modelMatch || domainMatch;
+      });
+    }
+    
     // Filter by model
     if (selectedModel) {
       filtered = filtered.filter(post => 
@@ -101,12 +129,18 @@ export default function Home() {
     });
     
     return filtered;
-  }, [data, sortBy, selectedModel, selectedDomain]);
+  }, [data, sortBy, selectedModel, selectedDomain, searchQuery]);
 
   return (
     <div className="min-h-screen bg-white">
       {/* Header */}
-      <Header sticky withSearch withUserMenu />
+      <Header 
+        sticky 
+        withSearch 
+        withUserMenu 
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+      />
 
       {/* Main Content */}
       <main className="max-w-[1504px] mx-auto px-6 py-6">
@@ -246,7 +280,7 @@ export default function Home() {
           </div>
         ) : (
           <div className="text-center py-12 text-muted-foreground">
-            {selectedModel || selectedDomain 
+            {searchQuery || selectedModel || selectedDomain 
               ? 'No posts match your filters.'
               : 'No posts yet.'}
           </div>

@@ -104,8 +104,25 @@ export default function CreatePost() {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    
+
     try {
+      // Frontend validation: ensure all required fields are filled
+      for (const [index, output] of outputs.entries()) {
+        // Validate model_name is not empty
+        if (!output.model_name || output.model_name.trim() === '') {
+          setError(`Output ${index + 1}: Please select or enter a model name.`);
+          setLoading(false);
+          return;
+        }
+
+        // Validate text outputs have text_body
+        if (output.type === 'text' && (!output.text_body || output.text_body.trim() === '')) {
+          setError(`Output ${index + 1}: Please enter the output text.`);
+          setLoading(false);
+          return;
+        }
+      }
+
       // Frontend validation: ensure image_url and image_file are mutually exclusive for image outputs
       for (const [index, output] of outputs.entries()) {
         if (output.type === 'image') {

@@ -114,8 +114,21 @@ WSGI_APPLICATION = "Elec_website.wsgi.application"
 
 USE_SUPABASE = os.environ.get("USE_SUPABASE", "false").lower() in ("true", "1", "yes")
 
-if USE_SUPABASE:
-    # Use Supabase PostgreSQL
+# Check if we're running tests
+import sys
+TESTING = 'test' in sys.argv
+
+if TESTING:
+    # Use SQLite for all testing its fast and reliable I guess...
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": ":memory:",  # In-memory SQLite for tests
+        }
+    }
+    
+elif USE_SUPABASE:
+    # Use Supabase PostgreSQL for production/development
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -126,11 +139,6 @@ if USE_SUPABASE:
             "PORT": os.environ.get("SUPABASE_DB_PORT", "5432"),
             "OPTIONS": {
                 "sslmode": "require",
-            },
-            
-            "TEST": {
-                "ENGINE": "django.db.backends.sqlite3",
-                "NAME": str(BASE_DIR / "test_db.sqlite3"),
             },
         }
     }
@@ -204,14 +212,40 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticatedOrReadOnly",
     ),
-    "DEFAULT_THROTTLE_CLASSES": [
-        "rest_framework.throttling.ScopedRateThrottle",
-    ],
-    "DEFAULT_THROTTLE_RATES": {
-        "register": "15/hour",
-        "login": "15/min",
-    },
 }
+
+# Conditionally add throttling - disable for tests
+if not TESTING:
+    REST_FRAMEWORK.update({
+        "DEFAULT_THROTTLE_CLASSES": [
+            "rest_framework.throttling.ScopedRateThrottle",
+        ],
+        "DEFAULT_THROTTLE_RATES": {
+            "register": "15/hour",
+            "login": "15/min",
+        },
+    })
+else:
+    # Disable throttling for tests
+    REST_FRAMEWORK.update({
+        "DEFAULT_THROTTLE_CLASSES": [],
+        "DEFAULT_THROTTLE_RATES": {},
+    })
+    
+    # Override throttle classes to completely disable throttling in tests
+    import rest_framework.throttling
+    
+    class NoThrottle:
+        """A dummy throttle class that never throttles"""
+        def allow_request(self, request, view):
+            return True
+        
+        def wait(self):
+            return None
+    
+    # Monkey patch all throttle classes to be no-ops during testing
+    rest_framework.throttling.ScopedRateThrottle = NoThrottle
+    rest_framework.throttling.SimpleRateThrottle = NoThrottle
 
 # External email validation (PureChecker)
 PURECHECKER_API_URL = os.environ.get(

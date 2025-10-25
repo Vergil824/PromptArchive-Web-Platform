@@ -130,7 +130,7 @@ class Vote(models.Model):
 
 class Email(models.Model):
     email = models.EmailField(primary_key=True)
-    account = models.ForeignKey(Account, on_delete=models.CASCADE, related_name="emails")
+    account = models.OneToOneField(Account, on_delete=models.CASCADE, related_name="emails")
     is_verified = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 

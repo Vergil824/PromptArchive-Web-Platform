@@ -14,3 +14,6 @@ django-cors-headers==4.6.0
 psycopg2-binary==2.9.10
 supabase==2.11.0
 python-dotenv==1.0.1
+
+# Testing and coverage
+coverage==7.6.7

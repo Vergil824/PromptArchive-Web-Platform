@@ -316,7 +316,12 @@ class UserProfileSerializer(drf_serializers.ModelSerializer):
         read_only_fields = ['username', 'date_joined', 'is_admin', 'emails']
 
     def get_emails(self, obj):
-        return [{'email': e.email, 'is_verified': e.is_verified} for e in obj.emails.all()]
+        # OneToOneField: obj.emails returns a single Email instance, not a queryset
+        try:
+            email = obj.emails
+            return [{'email': email.email, 'is_verified': email.is_verified}]
+        except Email.DoesNotExist:
+            return []
 
 
 class AIModelNameSerializer(serializers.ModelSerializer):
@@ -335,4 +340,9 @@ class AdminUserListSerializer(drf_serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_emails(self, obj):
-        return [{'email': e.email, 'is_verified': e.is_verified} for e in obj.emails.all()]
+        # OneToOneField: obj.emails returns a single Email instance, not a queryset
+        try:
+            email = obj.emails
+            return [{'email': email.email, 'is_verified': email.is_verified}]
+        except Email.DoesNotExist:
+            return []

@@ -167,18 +167,28 @@ export default function EditPost() {
 
   const updateOutput = <K extends keyof EditableOutput>(index: number, field: K, value: EditableOutput[K]) => {
     const updated = [...outputs];
-    updated[index][field] = value;
+    // Create new object instead of modifying the original object to avoid affecting initialOutputs
+    updated[index] = { ...updated[index], [field]: value };
     setOutputs(updated);
   };
 
   const handleImageChange = (index: number, file: File | null) => {
     const updated = [...outputs];
     if (updated[index].previewUrl && !updated[index].keepOriginal) URL.revokeObjectURL(updated[index].previewUrl!);
-    updated[index].image_file = file;
+    // Create new object instead of modifying the original object to avoid affecting initialOutputs
     if (file) {
-      updated[index].previewUrl = URL.createObjectURL(file);
-      updated[index].keepOriginal = false;
-      updated[index].image_url = '';
+      updated[index] = {
+        ...updated[index],
+        image_file: file,
+        previewUrl: URL.createObjectURL(file),
+        keepOriginal: false,
+        image_url: '',
+      };
+    } else {
+      updated[index] = {
+        ...updated[index],
+        image_file: null,
+      };
     }
     setOutputs(updated);
   };
@@ -439,8 +449,14 @@ export default function EditPost() {
                           <Input
                             value={o.image_url || ''}
                             onChange={(e) => {
-                              updateOutput(index, 'image_url', e.target.value);
-                              updateOutput(index, 'keepOriginal', false);
+                              // Update multiple fields at once to avoid state update conflicts
+                              const updated = [...outputs];
+                              updated[index] = {
+                                ...updated[index],
+                                image_url: e.target.value,
+                                keepOriginal: false,
+                              };
+                              setOutputs(updated);
                             }}
                             placeholder="Image URL"
                             className="bg-[#f3f3f5] border-0 h-9 text-sm"

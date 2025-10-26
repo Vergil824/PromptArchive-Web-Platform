@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Edit,
+  ExternalLink,
   MessageCircle,
   ShieldCheck,
   Trash2
@@ -318,6 +319,21 @@ export default function PostView() {
                   <p className="text-sm text-[#717182] mb-4">
                     Tokens: {content.tokens_used} • Cost: ${content.cost.toFixed(3)} • Generation Time: {(content.latency_ms / 1000).toFixed(1)}s
                   </p>
+                  
+                  {/* Share Link */}
+                  {content.share_link && (
+                    <div className="mb-4">
+                      <a
+                        href={content.share_link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 text-sm text-neutral-950 hover:opacity-70 hover:underline transition-all"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                        View original output
+                      </a>
+                    </div>
+                  )}
                   
                   <div className="bg-[#ececf0] rounded-[10px] p-4">
                     {content.type === 'text' ? (

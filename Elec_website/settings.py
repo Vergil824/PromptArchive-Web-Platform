@@ -8,6 +8,28 @@ https://docs.djangoproject.com/en/5.1/topics/settings/
 
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.1/ref/settings/
+
+PRODUCTION DEPLOYMENT NOTES:
+============================
+This project is configured to be deployed with:
+- uWSGI as the WSGI server
+- Nginx as the reverse proxy and static file server
+- React frontend served as built static files
+
+Deployment files:
+- uwsgi.ini - uWSGI configuration for EC2
+- uwsgi.docker.ini - uWSGI configuration for Docker
+- nginx.conf - Nginx configuration for EC2
+- nginx.docker.conf - Nginx configuration for Docker
+- docker-compose.yml - Local production simulation
+- DEPLOYMENT.md - Complete deployment guide
+
+Before deploying:
+1. Build frontend: cd frontend && npm run build
+2. Collect static files: python manage.py collectstatic --noinput
+3. Run migrations: python manage.py migrate
+4. Configure environment variables
+5. Follow DEPLOYMENT.md for detailed instructions
 """
 
 import os
@@ -62,8 +84,21 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt.token_blacklist",
 ]
 
-CSRF_TRUSTED_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
-CORS_ALLOWED_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
+# CORS and CSRF Configuration
+# For development: Allow frontend dev server (localhost:5173)
+# For production: Set via environment variables to your actual domain
+CORS_ALLOWED_ORIGINS = (
+    os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",")
+    if os.environ.get("CORS_ALLOWED_ORIGINS")
+    else ['http://localhost:5173', 'http://127.0.0.1:5173']  # Default for development
+)
+
+CSRF_TRUSTED_ORIGINS = (
+    os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if os.environ.get("CSRF_TRUSTED_ORIGINS")
+    else ['http://localhost:5173', 'http://127.0.0.1:5173']  # Default for development
+)
+
 CORS_ALLOW_CREDENTIALS = True  # Allow cookies to be sent with cross-origin requests
 
 MIDDLEWARE = [
@@ -189,13 +224,13 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-STATICFILES_DIRS = (
-    [
-        BASE_DIR / "frontend" / "dist",
-    ]
-    if not DEBUG
-    else []
-)
+# STATICFILES_DIRS: Do NOT include frontend/dist here
+# Reason: 
+# - frontend/dist contains the built React app (index.html + assets)
+# - These are served directly by Nginx in production, NOT through Django's static files
+# - Including it here would duplicate files and cause confusion
+# - Only Django's own static files (admin, DRF, etc.) go through collectstatic
+STATICFILES_DIRS = []
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field

@@ -144,7 +144,7 @@ export default function PostView() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-white">
-        <Header sticky withSearch withUserMenu />
+        <Header sticky withUserMenu />
         <main className="max-w-[1504px] mx-auto px-6 py-6">
           <div className="text-center py-12 text-muted-foreground">Loading post...</div>
         </main>
@@ -155,7 +155,7 @@ export default function PostView() {
   if (isError || !post) {
     return (
       <div className="min-h-screen bg-white">
-        <Header sticky withSearch withUserMenu />
+        <Header sticky withUserMenu />
         <main className="max-w-[1504px] mx-auto px-6 py-6">
           <div className="text-center py-12 text-destructive">Failed to load post.</div>
         </main>
@@ -166,7 +166,7 @@ export default function PostView() {
 
   return (
     <div className="min-h-screen bg-white">
-      <Header sticky withSearch withUserMenu />
+      <Header sticky withUserMenu />
       
       <main className="max-w-[1504px] mx-auto px-6 py-6">
         {/* Back to Forum Link */}

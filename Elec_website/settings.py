@@ -164,6 +164,7 @@ if TESTING:
     
 elif USE_SUPABASE:
     # Use Supabase PostgreSQL for production/development
+    # Optimized for remote database with connection pooling
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -174,7 +175,13 @@ elif USE_SUPABASE:
             "PORT": os.environ.get("SUPABASE_DB_PORT", "5432"),
             "OPTIONS": {
                 "sslmode": "require",
+                # Connection timeout settings for remote DB
+                "connect_timeout": 20,
+                "options": "-c statement_timeout=30000",  # 30 seconds
             },
+            # Connection pooling settings for small instances
+            "CONN_MAX_AGE": 600,  # Keep connections open for 10 minutes
+            "ATOMIC_REQUESTS": True,  # Wrap each request in a transaction
         }
     }
 else:

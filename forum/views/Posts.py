@@ -193,9 +193,32 @@ class PostListItemsView(generics.ListAPIView):
     pagination_class = PostPageNumberPagination
 
     def get_queryset(self):
+        from django.db.models import Count, Sum, Q as Q_agg, Case, When, IntegerField
+        from django.db.models.functions import Coalesce
+        
+        # Pre-calculate aggregated fields at database level to avoid N+1 queries
         queryset = (
             Post.objects.select_related("creator")
-            .prefetch_related("tags", "comments", "votes", "contents")
+            .prefetch_related("tags", "contents")
+            .annotate(
+                # Pre-calculate comments count
+                comments_count_annotated=Count('comments', distinct=True),
+                # Pre-calculate vote score
+                score_annotated=Coalesce(Sum('votes__value'), 0),
+                # Pre-calculate user's vote if authenticated
+                user_vote_annotated=Case(
+                    When(
+                        votes__user=self.request.user if self.request.user.is_authenticated else None,
+                        then='votes__value'
+                    ),
+                    default=0,
+                    output_field=IntegerField()
+                ) if self.request.user.is_authenticated else Case(
+                    When(pk=None, then=0),  # Dummy case for anonymous users
+                    default=0,
+                    output_field=IntegerField()
+                )
+            )
             .order_by("-created_at")
         )
         

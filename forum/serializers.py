@@ -199,9 +199,15 @@ class PostListItemSerializer(serializers.ModelSerializer):
         }
 
     def get_comments_count(self, obj):
+        # Use annotated field if available to avoid extra query
+        if hasattr(obj, 'comments_count_annotated'):
+            return obj.comments_count_annotated
         return obj.comments.count()
 
     def get_score(self, obj):
+        # Use annotated field if available to avoid extra query
+        if hasattr(obj, 'score_annotated'):
+            return int(obj.score_annotated or 0)
         total = obj.votes.aggregate(total=Coalesce(Sum('value'), 0))['total']
         return int(total or 0)
 
@@ -230,6 +236,10 @@ class PostListItemSerializer(serializers.ModelSerializer):
         return urls
 
     def get_user_vote(self, obj):
+        # Use annotated field if available to avoid extra query
+        if hasattr(obj, 'user_vote_annotated'):
+            return int(obj.user_vote_annotated or 0)
+        
         request = self.context.get('request')
         if not request or not getattr(request, 'user', None) or not request.user.is_authenticated:
             return 0

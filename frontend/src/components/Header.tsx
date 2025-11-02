@@ -130,7 +130,7 @@ export default function Header({
                   {searchResults.map((post) => (
                     <Link
                       key={post.id}
-                      to={`/post/${post.id}`}
+                      to={`/posts/${post.id}`}
                       onClick={handleResultClick}
                       className="block px-4 py-3 hover:bg-secondary transition-colors"
                     >

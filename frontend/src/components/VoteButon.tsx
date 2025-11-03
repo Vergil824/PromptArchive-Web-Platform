@@ -83,9 +83,8 @@ export function VoteButtons({
       // Update detail cache
       queryClient.setQueryData(['post', String(postId)], (old: any) => (old ? { ...old, user_vote: nextVote, score: optimisticScore } : old))
 
-      // Invalidate queries to refetch from server as source of truth
+      // Invalidate once per key to avoid duplicate refetches
       queryClient.invalidateQueries({ queryKey: ['posts', 'list'] })
-      queryClient.invalidateQueries({ queryKey: ['posts'] })
       queryClient.invalidateQueries({ queryKey: ['post', String(postId)] })
     } catch (err: any) {
       if (err?.response?.status === 401) {
@@ -126,9 +125,8 @@ export function VoteButtons({
       })
       queryClient.setQueryData(['post', String(postId)], (old: any) => (old ? { ...old, user_vote: nextVote, score: optimisticScore } : old))
 
-      // Invalidate queries as fallback
+      // Invalidate once per key to avoid duplicate refetches
       queryClient.invalidateQueries({ queryKey: ['posts', 'list'] })
-      queryClient.invalidateQueries({ queryKey: ['posts'] })
       queryClient.invalidateQueries({ queryKey: ['post', String(postId)] })
     } catch (err: any) {
       if (err?.response?.status === 401) {

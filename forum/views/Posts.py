@@ -193,34 +193,28 @@ class PostListItemsView(generics.ListAPIView):
     pagination_class = PostPageNumberPagination
 
     def get_queryset(self):
-        from django.db.models import Count, Sum, Q as Q_agg, Case, When, IntegerField
+        from django.db.models import Count, Sum, Q, IntegerField
         from django.db.models.functions import Coalesce
         
-        # Pre-calculate aggregated fields at database level to avoid N+1 queries
+        # Base queryset + prefetch to avoid N+1
         queryset = (
             Post.objects.select_related("creator")
             .prefetch_related("tags", "contents")
             .annotate(
                 # Pre-calculate comments count
                 comments_count_annotated=Count('comments', distinct=True),
-                # Pre-calculate vote score
+                # Pre-calculate vote score (total)
                 score_annotated=Coalesce(Sum('votes__value'), 0),
-                # Pre-calculate user's vote if authenticated
-                user_vote_annotated=Case(
-                    When(
-                        votes__user=self.request.user if self.request.user.is_authenticated else None,
-                        then='votes__value'
-                    ),
-                    default=0,
-                    output_field=IntegerField()
-                ) if self.request.user.is_authenticated else Case(
-                    When(pk=None, then=0),  # Dummy case for anonymous users
-                    default=0,
-                    output_field=IntegerField()
-                )
             )
-            .order_by("-created_at")
         )
+        
+        # Pre-calculate user's vote only when authenticated
+        if self.request.user.is_authenticated:
+            from django.db.models import Subquery, OuterRef
+            vote_subq = Vote.objects.filter(post=OuterRef('pk'), user=self.request.user).values('value')[:1]
+            queryset = queryset.annotate(
+                user_vote_annotated=Coalesce(Subquery(vote_subq), 0)
+            )
         
         # Add search functionality for title, prompt_text, and author username
         search = self.request.query_params.get('search', '').strip()
@@ -231,7 +225,8 @@ class PostListItemsView(generics.ListAPIView):
                 Q(creator__username__icontains=search)
             )
         
-        return queryset
+        # Stable ordering and de-duplication before pagination
+        return queryset.order_by('-created_at', '-id').distinct()
 
 # ---- COMMENTS ----
 class CommentListCreate(generics.ListCreateAPIView):

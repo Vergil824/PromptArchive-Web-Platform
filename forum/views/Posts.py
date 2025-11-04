@@ -369,7 +369,7 @@ class PostDetailUpdateView(generics.RetrieveUpdateAPIView):
         'contents', 'tags', 'votes', 'comments__creator'
     )
     serializer_class = PostSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def retrieve(self, request, *args, **kwargs):

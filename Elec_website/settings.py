@@ -187,7 +187,7 @@ elif USE_SUPABASE:
                 "options": "-c statement_timeout=30000",  # 30 seconds
             },
             # Connection pooling settings for small instances
-            "CONN_MAX_AGE": 600,  # Keep connections open for 10 minutes
+            "CONN_MAX_AGE": 0,  # Keep connections open for 10 minutes
             "ATOMIC_REQUESTS": True,  # Wrap each request in a transaction
         }
     }

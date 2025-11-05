@@ -84,6 +84,13 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt.token_blacklist",
 ]
 
+# When TLS terminates at the ALB/load balancer (ALB adds X-Forwarded-Proto),
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_X_FORWARDED_HOST = True
+
+CSRF_COOKIE_SECURE = True
+SECURE_SSL_REDIRECT = False
+
 # CORS and CSRF Configuration
 # For development: Allow frontend dev server (localhost:5173)
 # For production: Set via environment variables to your actual domain
@@ -180,7 +187,7 @@ elif USE_SUPABASE:
                 "options": "-c statement_timeout=30000",  # 30 seconds
             },
             # Connection pooling settings for small instances
-            "CONN_MAX_AGE": 600,  # Keep connections open for 10 minutes
+            "CONN_MAX_AGE": 0,  # Keep connections open for 10 minutes
             "ATOMIC_REQUESTS": True,  # Wrap each request in a transaction
         }
     }

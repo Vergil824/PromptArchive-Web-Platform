@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { AxiosError } from 'axios'; // Axios error type for error handling
 import { Eye, EyeOff, Loader2 } from 'lucide-react'; // Lucide React icon for loading animation
 import { cn } from '@/lib/utils'; // Utility function for conditional class names
+import { useQueryClient } from '@tanstack/react-query'; // Hook for React Query client
 
 // Expected error response shape from API
 type ApiErrorResponse = {
@@ -31,6 +32,7 @@ export default function Register() {
   const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signup'); // Current active tab (Sign In or Sign Up)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({}); // Field-level errors
   const navigate = useNavigate(); // Hook for programmatic navigation
+  const queryClient = useQueryClient(); // Hook for React Query client
 
   // Form submission handler
   async function onSubmit(e: FormEvent) {
@@ -44,6 +46,8 @@ export default function Register() {
       const res = await api.post('/user/', { username, password, email });
       // If registration is successful, store JWT tokens and username if available
       if (res.data?.access) setTokens({ access: res.data.access, username: res.data?.username});
+      // Clear React Query cache to prevent stale data from previous user sessions
+      queryClient.clear();
       navigate('/'); // Navigate to the home page
     } catch (err: unknown) {
       // Error handling

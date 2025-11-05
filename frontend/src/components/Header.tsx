@@ -6,16 +6,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import { Input } from '@/components/ui/input'
-import { ArrowLeft, LogOut, Loader2, Search, Settings, User } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, Loader2, LogOut, Search, Settings, User } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { useState, useEffect } from 'react'
 import { api } from '../lib/api'
 import { clearTokens, getDisplayNameOrUsername } from '../lib/auth'
 import { useUserProfile } from '../lib/hooks/useUserProfile'
@@ -35,6 +35,7 @@ export default function Header({
   backTo,
 }: HeaderProps) {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { data: userProfile } = useUserProfile()
   const [inputValue, setInputValue] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
@@ -64,6 +65,8 @@ export default function Header({
       // ignore
     } finally {
       clearTokens()
+      // Clear all React Query cache to prevent stale user data
+      queryClient.clear()
       navigate('/login')
     }
   }

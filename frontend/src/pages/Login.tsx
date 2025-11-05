@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';   // shadcn/ui Label component
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'; // shadcn/ui Card components
 import { AxiosError } from 'axios'; // Axios error type for error handling
 import { Eye, EyeOff, Loader2 } from 'lucide-react'; // Lucide React icon for loading animation
+import { useQueryClient } from '@tanstack/react-query'; // Hook for React Query client
 
 export default function Login() {
   // State management
@@ -20,6 +21,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false); // Toggle for show/hide password
   const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signin'); // Current active tab (Sign In or Sign Up)
   const navigate = useNavigate(); // Hook for programmatic navigation
+  const queryClient = useQueryClient(); // Hook for React Query client
 
   // Form submission handler
   async function onSubmit(e: FormEvent) {
@@ -32,6 +34,8 @@ export default function Login() {
       const res = await api.post('/auth/session', { username, password });
       // If login is successful, store JWT tokens and username
       setTokens({ access: res.data?.access, username: res.data?.username, display_name: res.data?.display_name });
+      // Clear React Query cache to prevent stale data from previous user sessions
+      queryClient.clear();
       navigate('/'); // Navigate to the home page
     } catch (err: unknown) {
       // Error handling

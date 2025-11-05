@@ -1,7 +1,15 @@
-import axios, { AxiosError } from 'axios';
+import { QueryClient } from '@tanstack/react-query';
 import type { AxiosInstance } from 'axios';
-import { appConfig } from './config';
+import axios, { AxiosError } from 'axios';
 import { clearTokens, getAccessToken, getDisplayName, getUsername, setTokens } from './auth';
+import { appConfig } from './config';
+
+// Global query client instance for cache invalidation
+let globalQueryClient: QueryClient | null = null;
+
+export function setGlobalQueryClient(queryClient: QueryClient) {
+  globalQueryClient = queryClient;
+}
 
 function createApiClient(): AxiosInstance {
   const instance = axios.create({
@@ -60,6 +68,10 @@ function createApiClient(): AxiosInstance {
       pendingQueue.forEach((p) => p.reject(err));
       pendingQueue = [];
       clearTokens();
+      // Clear React Query cache when refresh token fails to prevent stale user data
+      if (globalQueryClient) {
+        globalQueryClient.clear();
+      }
       return null;
     } finally {
       isRefreshing = false;
